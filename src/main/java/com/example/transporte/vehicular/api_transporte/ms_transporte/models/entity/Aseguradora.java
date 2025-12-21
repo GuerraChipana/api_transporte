@@ -31,7 +31,7 @@ public class Aseguradora {
     private String aseguradora;
 
     @Column(columnDefinition = "TINYINT DEFAULT 1")
-    private Integer estado;
+    private Integer estado = 1;
 
     @Column(length = 400)
     private String detalle_baja;

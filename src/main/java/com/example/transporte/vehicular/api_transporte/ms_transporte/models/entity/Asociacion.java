@@ -30,9 +30,10 @@ public class Asociacion {
 
     @Column(nullable = false, length = 200)
     private String documento;
-
-    private Integer estado;
-
+    
+    @Column(columnDefinition = "TINYINT DEFAULT 1")
+    private Integer estado = 1;
+   
     @Column(length = 400)
     private String detalle_baja;
 

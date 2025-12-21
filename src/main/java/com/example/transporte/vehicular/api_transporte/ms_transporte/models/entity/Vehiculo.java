@@ -1,6 +1,5 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity;
 
-// import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.HashSet;
 import java.util.Set;
@@ -64,15 +63,9 @@ public class Vehiculo {
     private Persona propietario2;
 
     @Column(columnDefinition = "TINYINT DEFAULT 1")
-    private Integer estado;
+    private Integer estado = 1;
 
     private String detalle_baja;
-
-    // @Column(name = "fecha_creacion", insertable = false, updatable = false)
-    // private LocalDateTime fecha_creacion;
-
-    // @Column(name = "fecha_actualizacion", insertable = false, updatable = false)
-    // private LocalDateTime fecha_actualizacion;
 
     @ManyToMany
     @JoinTable(name = "conductor_vehiculo", joinColumns = @JoinColumn(name = "id_vehiculo"), inverseJoinColumns = @JoinColumn(name = "id_conductor"))

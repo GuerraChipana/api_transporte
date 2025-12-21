@@ -1,7 +1,7 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.controllers;
 
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.BuscarPersonaDto;
-import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.CambioEstadoPersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.PersonaService;
@@ -64,7 +64,7 @@ public class PersonaController {
     // 5. CAMBIAR ESTADO
     @PatchMapping("/{id}/estado")
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<Persona> cambiarEstado(@PathVariable Long id, @RequestBody CambioEstadoPersonaDto dto) {
+    public ResponseEntity<Persona> cambiarEstado(@PathVariable Long id, @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(personaService.cambiarEstado(id, dto));
     }
 }

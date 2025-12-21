@@ -7,11 +7,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
+// import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.UUID;
+// import java.awt.image.BufferedImage;
+// import javax.imageio.ImageIO;
 import javax.net.ssl.X509TrustManager;
 
 @Service
@@ -78,7 +81,7 @@ public class StorageService {
             ftpClient = conectarFTP();
             verificarCrearDirectorio(ftpClient, subCarpeta);
 
-            String extension = obtenerExtension(file.getOriginalFilename());
+            String extension = ".jpg";
 
             // Si mandas nombrePersonalizado usa ese, sino genera UUID
             String nombreFinal = (nombrePersonalizado != null && !nombrePersonalizado.isEmpty())
@@ -215,12 +218,12 @@ public class StorageService {
         }
     }
 
-    private String obtenerExtension(String filename) {
-        if (filename != null && filename.lastIndexOf(".") > 0) {
-            return filename.substring(filename.lastIndexOf("."));
-        }
-        return ".jpg";
-    }
+    // private String obtenerExtension(String filename) {
+    // if (filename != null && filename.lastIndexOf(".") > 0) {
+    // return filename.substring(filename.lastIndexOf("."));
+    // }
+    // return ".jpg";
+    // }
 
     private String limpiarBase64(String base64) {
         if (base64.contains(",")) {
@@ -231,9 +234,9 @@ public class StorageService {
 
     private String obtenerExtensionDesdeBase64Header(String base64) {
         if (base64.startsWith("data:image/png"))
-            return ".png";
+            return ".jpg";
         if (base64.startsWith("data:image/gif"))
-            return ".gif";
+            return ".jpg";
         return ".jpg";
     }
 
@@ -245,4 +248,18 @@ public class StorageService {
             return null;
         return url.substring(url.lastIndexOf("/") + 1);
     }
+
+    // private byte[] convertirAJpg(InputStream inputStream) throws IOException {
+    // BufferedImage image = ImageIO.read(inputStream);
+
+    // if (image == null) {
+    // throw new IOException("El archivo no es una imagen válida");
+    // }
+
+    // ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    // ImageIO.write(image, "jpg", baos);
+
+    // return baos.toByteArray();
+    // }
+
 }
