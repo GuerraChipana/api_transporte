@@ -1,7 +1,5 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity;
 
-// import java.time.LocalDateTime;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -61,11 +59,5 @@ public class Persona {
 
     @Column(length = 400)
     private String detalle_baja;
-
-    // @Column(name = "fecha_creacion", insertable = false, updatable = false)
-    // private LocalDateTime fecha_creacion;
-
-    // @Column(name = "fecha_actualizacion", insertable = false, updatable = false)
-    // private LocalDateTime fecha_actualizacion;
 
 }

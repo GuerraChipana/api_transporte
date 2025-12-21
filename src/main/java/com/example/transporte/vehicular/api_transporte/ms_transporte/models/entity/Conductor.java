@@ -60,8 +60,8 @@ public class Conductor {
     private String g_sangre;
 
     @Column(columnDefinition = "TINYINT DEFAULT 1")
-    private Integer estado;
-
+    private Integer estado = 1;
+    
     private String detalle_baja;
 
     // RELACIÓN MANY-TO-MANY CON VEHÍCULOS

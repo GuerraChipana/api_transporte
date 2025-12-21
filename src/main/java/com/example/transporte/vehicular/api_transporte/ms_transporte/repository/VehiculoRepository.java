@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface VehiculoRepository extends JpaRepository<Vehiculo, Integer> {
+public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     // Buscar por placa (Para el login del vehículo o búsquedas)
     Optional<Vehiculo> findByPlaca(String placa);

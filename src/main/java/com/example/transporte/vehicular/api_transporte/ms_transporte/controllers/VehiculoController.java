@@ -1,0 +1,66 @@
+package com.example.transporte.vehicular.api_transporte.ms_transporte.controllers;
+
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoDto;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.services.VehiculoService;
+import lombok.RequiredArgsConstructor;
+
+import java.util.List;
+
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/api/vehiculos")
+@RequiredArgsConstructor
+public class VehiculoController {
+
+    private final VehiculoService vehiculoService;
+
+    // // CREAR VEHÍCULO (Con imagen opcional)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
+    public ResponseEntity<VehiculoResponseDto> crear(
+            @ModelAttribute VehiculoDto dto,
+            // Variable para mandar "imagen" opcional
+            @RequestParam(value = "imagen", required = false) MultipartFile file) {
+        return ResponseEntity.ok(vehiculoService.crearVehiculo(dto, file));
+    }
+
+    // 2. LISTAR TODOS
+    @GetMapping
+    @PreAuthorize("isAuthenticated()") // Cualquier usuario logueado puede ver la lista
+    public ResponseEntity<List<VehiculoResponseDto>> listar() {
+        return ResponseEntity.ok(vehiculoService.listarVehiculos());
+    }
+
+    // 3. OBTENER POR ID
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()") // Cualquier usuario logueado puede ver el detalle
+    public ResponseEntity<VehiculoResponseDto> obtenerPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(vehiculoService.obtenerPorId(id));
+    }
+
+    // 4. ACTUALIZAR VEHÍCULO
+    @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
+    public ResponseEntity<VehiculoResponseDto> actualizar(
+            @PathVariable Long id,
+            @ModelAttribute VehiculoDto dto, // Recibe campos sueltos (placa, color...)
+            @RequestParam(value = "imagen", required = false) MultipartFile file // Imagen opcional
+    ) {
+        return ResponseEntity.ok(vehiculoService.actualizarVehiculo(id, dto, file));
+    }
+
+    // 5. CAMBIO DE ESTADO
+    @PatchMapping("/{id}/estado")
+    @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
+    public ResponseEntity<VehiculoResponseDto> cambiarEstado(@PathVariable Long id, @RequestBody DTOCambioEstado dto) {
+        return ResponseEntity.ok(vehiculoService.cambiarEstado(id, dto));
+    }
+
+}

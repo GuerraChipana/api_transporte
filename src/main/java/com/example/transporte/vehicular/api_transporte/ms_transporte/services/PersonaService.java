@@ -2,9 +2,9 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 // IMPORTS DE TUS NUEVOS DTOS ORGANIZADOS
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.BuscarPersonaDto;
-import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.CambioEstadoPersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.PersonaRepository;
@@ -194,7 +194,7 @@ public class PersonaService {
 
     // --- 5. CAMBIAR ESTADO ---
     @Transactional
-    public Persona cambiarEstado(Long id, CambioEstadoPersonaDto dto) {
+    public Persona cambiarEstado(Long id, DTOCambioEstado dto) {
         Persona persona = personaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada"));
 

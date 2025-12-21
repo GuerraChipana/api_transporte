@@ -38,7 +38,7 @@ public class Empadronamiento {
     private Asociacion asociacion;
 
     @Column(columnDefinition = "TINYINT DEFAULT 1")
-    private Integer estado;
+    private Integer estado = 1;
 
     private String detalle_baja;
 }

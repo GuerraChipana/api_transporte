@@ -45,7 +45,9 @@ public class Tuc {
     @Column(length = 20)
     private EstadoVigencia estado_vigencia;
 
-    private Integer estado;
+    @Column(columnDefinition = "TINYINT DEFAULT 1")
+    private Integer estado = 1;
+
     private String detalle_baja;
 
     // @Column(name = "fecha_creacion", insertable = false, updatable = false)

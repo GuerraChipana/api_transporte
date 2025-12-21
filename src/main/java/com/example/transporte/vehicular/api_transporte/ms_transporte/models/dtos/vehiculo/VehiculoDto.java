@@ -4,15 +4,14 @@ import lombok.Data;
 
 @Data
 public class VehiculoDto {
-    // Datos básicos para crear/actualizar
     private String placa;
     private String nTarjeta;
     private String nMotor;
     private String marca;
     private String color;
-    private Integer ano_de_compra; // Lo recibimos como Integer y lo convertimos a Year en el servicio
+    private Integer ano_de_compra;
 
-    // IDs de los dueños (Para relacionarlos)
-    private Integer propietario1Id; // ID obligatorio
-    private Integer propietario2Id; // ID opcional
+    // IDs de los propietarios
+    private Long propietario1Id; // Obligatorio
+    private Long propietario2Id; // Opcional
 }
