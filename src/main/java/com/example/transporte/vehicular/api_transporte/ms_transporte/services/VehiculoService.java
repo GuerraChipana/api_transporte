@@ -26,15 +26,27 @@ public class VehiculoService {
     private final StorageService storageService;
 
     // --- MÉTODO PRIVADO PARA VALIDACIONES ---
-    private void validarDuplicados(VehiculoDto dto) {
-        if (vehiculoRepository.existsByPlaca(dto.getPlaca())) {
-            throw new NegocioException("El número de placa " + dto.getPlaca() + " ya existe.");
+    private void validarDuplicados(VehiculoDto dto, Vehiculo vehiculoActual) {
+
+        if (dto.getPlaca() != null &&
+                (vehiculoActual == null || !dto.getPlaca().equals(vehiculoActual.getPlaca())) &&
+                vehiculoRepository.existsByPlaca(dto.getPlaca())) {
+
+            throw new NegocioException("La placa " + dto.getPlaca() + " ya existe.");
         }
-        if (vehiculoRepository.existsBynTarjeta(dto.getNTarjeta())) {
-            throw new NegocioException("El número de tarjeta " + dto.getNTarjeta() + " ya existe.");
+
+        if (dto.getNTarjeta() != null &&
+                (vehiculoActual == null || !dto.getNTarjeta().equals(vehiculoActual.getNTarjeta())) &&
+                vehiculoRepository.existsBynTarjeta(dto.getNTarjeta())) {
+
+            throw new NegocioException("La tarjeta " + dto.getNTarjeta() + " ya existe.");
         }
-        if (vehiculoRepository.existsBynMotor(dto.getNMotor())) {
-            throw new NegocioException("El número de motor " + dto.getNMotor() + " ya existe.");
+
+        if (dto.getNMotor() != null &&
+                (vehiculoActual == null || !dto.getNMotor().equals(vehiculoActual.getNMotor())) &&
+                vehiculoRepository.existsBynMotor(dto.getNMotor())) {
+
+            throw new NegocioException("El motor " + dto.getNMotor() + " ya existe.");
         }
     }
 
@@ -43,7 +55,7 @@ public class VehiculoService {
     public VehiculoResponseDto crearVehiculo(VehiculoDto dto, MultipartFile imagen) {
 
         // 1. Validaciones de Duplicados (Placa, Motor, Tarjeta)
-        validarDuplicados(dto);
+        validarDuplicados(dto, null);
 
         // 2. Validaciones de Propietarios
         if (dto.getPropietario1Id() == null) {
@@ -135,7 +147,7 @@ public class VehiculoService {
         String placaNueva = (dto.getPlaca() != null && !dto.getPlaca().isEmpty()) ? dto.getPlaca() : placaAntigua;
 
         // 2. Validaciones de Duplicados (Excluyendo al propio vehículo)
-        validarDuplicadosActualizacion(id, dto, vehiculo);
+        validarDuplicados(dto, vehiculo);
 
         // 3. Actualizar Datos Básicos (Patch: solo si no son null)
         if (dto.getPlaca() != null)
@@ -203,24 +215,6 @@ public class VehiculoService {
     }
 
     // --- MÉTODOS AUXILIARES ---
-
-    private void validarDuplicadosActualizacion(Long idVehiculo, VehiculoDto dto, Vehiculo vehiculoActual) {
-        if (dto.getPlaca() != null && !dto.getPlaca().equals(vehiculoActual.getPlaca())) {
-            if (vehiculoRepository.existsByPlaca(dto.getPlaca())) {
-                throw new NegocioException("La placa " + dto.getPlaca() + " ya está registrada.");
-            }
-        }
-        if (dto.getNTarjeta() != null && !dto.getNTarjeta().equals(vehiculoActual.getNTarjeta())) {
-            if (vehiculoRepository.existsBynTarjeta(dto.getNTarjeta())) {
-                throw new NegocioException("La tarjeta " + dto.getNTarjeta() + " ya está registrada.");
-            }
-        }
-        if (dto.getNMotor() != null && !dto.getNMotor().equals(vehiculoActual.getNMotor())) {
-            if (vehiculoRepository.existsBynMotor(dto.getNMotor())) {
-                throw new NegocioException("El motor " + dto.getNMotor() + " ya está registrado.");
-            }
-        }
-    }
 
     private void actualizarPropietarios(Vehiculo vehiculo, VehiculoDto dto) {
         // Solo cambiamos si envían IDs nuevos

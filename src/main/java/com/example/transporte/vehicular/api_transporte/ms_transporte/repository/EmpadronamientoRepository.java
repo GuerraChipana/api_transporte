@@ -1,6 +1,7 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.repository;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Empadronamiento;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Vehiculo;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -10,12 +11,18 @@ import java.util.Optional;
 @Repository
 public interface EmpadronamientoRepository extends JpaRepository<Empadronamiento, Long> {
 
-    // Buscar el empadronamiento actual de un vehículo (por ID del vehículo)
+    // 1. Buscar empadronamiento activo de un vehículo
     Optional<Empadronamiento> findByVehiculo_IdVehiAndEstado(Long idVehi, Integer estado);
 
-    // Listar todos los empadronamientos de una asociación específica
+    // 2. Listar todos los empadronamientos de una asociación
     List<Empadronamiento> findByAsociacion_IdAsoci(Long idAsoci);
 
-    // Verificar si ya existe ese número de empadronamiento para evitar duplicados
-    boolean existsBynEmpadronamiento(String nEmpadronamiento);
+    // 3. Validar si existe (devuelve true/false) - Rápido, pero poca info
+    boolean existsByNEmpadronamientoAndEstado(Long nEmpadronamiento, Integer estado);
+
+    // 3.1. [NUEVO] Buscar QUIÉN tiene el número (devuelve el objeto) - Para el mensaje de error detallado
+    Optional<Empadronamiento> findByNEmpadronamientoAndEstado(Long nEmpadronamiento, Integer estado);
+
+    // 4. Validar si el vehículo ya tiene un empadronamiento activo
+    boolean existsByVehiculoAndEstado(Vehiculo vehiculo, Integer estado);
 }

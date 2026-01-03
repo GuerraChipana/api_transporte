@@ -26,8 +26,8 @@ public class Empadronamiento {
     @Column(name = "id_empa")
     private Long idEmpa;
 
-    @Column(name = "n_empadronamiento", nullable = false, unique = true)
-    private String nEmpadronamiento;
+    @Column(name = "n_empadronamiento", nullable = false)
+    private Long nEmpadronamiento;
 
     @ManyToOne
     @JoinColumn(name = "id_vehiculo")
