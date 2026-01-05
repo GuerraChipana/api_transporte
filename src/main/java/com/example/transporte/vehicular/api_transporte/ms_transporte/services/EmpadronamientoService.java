@@ -103,7 +103,7 @@ public class EmpadronamientoService {
     }
 
     private void validarNumeroPadron(Long nEmpadronamiento, Long idExcluir) {
-        Optional<Empadronamiento> ocupado = empaRepo.findByNEmpadronamientoAndEstado(nEmpadronamiento, 1);
+        Optional<Empadronamiento> ocupado = empaRepo.findBynEmpadronamientoAndEstado(nEmpadronamiento, 1);
 
         if (ocupado.isPresent()) {
             // Si hay un ID para excluir (update) y coincide con el encontrado, no es error.

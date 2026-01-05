@@ -18,10 +18,10 @@ public interface EmpadronamientoRepository extends JpaRepository<Empadronamiento
     List<Empadronamiento> findByAsociacion_IdAsoci(Long idAsoci);
 
     // 3. Validar si existe (devuelve true/false) - Rápido, pero poca info
-    boolean existsByNEmpadronamientoAndEstado(Long nEmpadronamiento, Integer estado);
+    boolean existsBynEmpadronamientoAndEstado(Long nEmpadronamiento, Integer estado);
 
     // 3.1. [NUEVO] Buscar QUIÉN tiene el número (devuelve el objeto) - Para el mensaje de error detallado
-    Optional<Empadronamiento> findByNEmpadronamientoAndEstado(Long nEmpadronamiento, Integer estado);
+    Optional<Empadronamiento> findBynEmpadronamientoAndEstado(Long nEmpadronamiento, Integer estado);
 
     // 4. Validar si el vehículo ya tiene un empadronamiento activo
     boolean existsByVehiculoAndEstado(Vehiculo vehiculo, Integer estado);

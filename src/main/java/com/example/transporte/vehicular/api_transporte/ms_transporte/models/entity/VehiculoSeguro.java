@@ -26,7 +26,7 @@ public class VehiculoSeguro {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id_vehseg;
+    private Long id_vehseg;
 
     @ManyToOne
     @JoinColumn(name = "id_aseguradora", nullable = false)

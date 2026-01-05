@@ -32,6 +32,7 @@ public class DtoEmpadronamientoResponse {
     public static class AsociacionResumen {
         private Long id;
         private String nombre;
+        private Integer estado;
     }
 
     // --- MAPPER ---
@@ -54,6 +55,7 @@ public class DtoEmpadronamientoResponse {
                 .asociacion(e.getAsociacion() != null ? AsociacionResumen.builder()
                         .id(e.getAsociacion().getIdAsoci())
                         .nombre(e.getAsociacion().getNombre())
+                        .estado(e.getAsociacion().getEstado())
                         .build() : null)
                 .build();
     }

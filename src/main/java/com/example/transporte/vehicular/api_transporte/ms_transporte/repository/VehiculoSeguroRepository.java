@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface VehiculoSeguroRepository extends JpaRepository<VehiculoSeguro, Integer> {
+public interface VehiculoSeguroRepository extends JpaRepository<VehiculoSeguro, Long> {
 
     // Buscar el seguro activo de un vehículo
     // (Útil para validar si tiene SOAT vigente)
