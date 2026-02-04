@@ -37,7 +37,7 @@ public class VehiculoSeguro {
     private Vehiculo vehiculo;
 
     @Column(name = "n_poliza", length = 25)
-    private String nPoliza;
+    private String numPoliza;
 
     private LocalDate fecha_vigencia_desde;
     private LocalDate fecha_vigencia_hasta;
@@ -50,6 +50,4 @@ public class VehiculoSeguro {
 
     private String detalle_baja;
 
-    // @Column(name = "fecha_creacion", insertable = false, updatable = false)
-    // private LocalDateTime fechaCreacion;
 }

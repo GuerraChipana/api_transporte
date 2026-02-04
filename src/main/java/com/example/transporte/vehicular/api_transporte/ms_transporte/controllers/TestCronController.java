@@ -21,7 +21,8 @@ public class TestCronController {
     @PreAuthorize("hasRole('superadministrador')") // Solo el jefe puede forzar esto
     public ResponseEntity<String> forzarBarrido() {
 
-        cronJobService.barridoDiarioDeVencimientos();
+        cronJobService.barridoDiarioDeVencimientosTuc();
+        cronJobService.barridoDiarioDeVencimientosSeguros();
 
         return ResponseEntity.ok("Proceso de verificación de vencimientos ejecutado manualmente.");
     }

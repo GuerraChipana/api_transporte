@@ -2,9 +2,11 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.EstadoVigencia;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.TucRepository;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoSeguroRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
@@ -12,26 +14,39 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class CronJobService {
 
+    // Inyectamos AMBOS repositorios
     private final TucRepository tucRepository;
+    private final VehiculoSeguroRepository vSeguroRepo; 
 
-    // CRON EXPRESSION: "segundo minuto hora dia mes dia_semana"
-    // "0 0 0 * * *" = Todos los días a la medianoche en punto (00:00:00)
-    // "0 1 0 * * *" = Todos los días a las 00:01:00 AM (Por seguridad)
+    // TAREA 1: TUCs (A la medianoche con 1 minuto)
+    @Transactional // Agregamos Transactional por si acaso
     @Scheduled(cron = "0 1 0 * * *") 
-    public void barridoDiarioDeVencimientos() {
-        System.out.println(">>> [CRON JOB] Iniciando verificación de TUCs vencidos...");
+    public void barridoDiarioDeVencimientosTuc() {
+        System.out.println(">>> [CRON JOB] Verificando TUCs...");
 
-        // Ejecutamos la actualización masiva
-        int cantidadActualizada = tucRepository.actualizarTucsVencidos(
-                LocalDate.now(),           // Fecha de hoy
-                EstadoVigencia.VENCIDO,    // A qué estado pasar
-                EstadoVigencia.NO_VENCIDO  // Qué estado buscar
+        int cantidad = tucRepository.actualizarTucsVencidos(
+                LocalDate.now(),
+                EstadoVigencia.VENCIDO,
+                EstadoVigencia.NO_VENCIDO
         );
 
-        if (cantidadActualizada > 0) {
-            System.out.println(">>> [CRON JOB] Se actualizaron " + cantidadActualizada + " TUCs a estado VENCIDO.");
-        } else {
-            System.out.println(">>> [CRON JOB] Todo en orden. No hubo nuevos vencimientos hoy.");
+        if (cantidad > 0) {
+            System.out.println(">>> [CRON JOB] Se vencieron " + cantidad + " TUCs.");
+        }
+    }
+
+    // TAREA 2: SEGUROS / SOAT (A la medianoche con 2 minutos)
+    // Lo ponemos 1 minuto después ("0 2 0...") para no saturar la BD al mismo tiempo, aunque podrían correr juntos sin problema.
+    @Transactional
+    @Scheduled(cron = "0 2 0 * * *") 
+    public void barridoDiarioDeVencimientosSeguros() {
+        System.out.println(">>> [CRON JOB] Verificando Seguros Vehiculares...");
+
+        // Usamos la query optimizada
+        int cantidad = vSeguroRepo.actualizarSegurosVencidos(LocalDate.now());
+
+        if (cantidad > 0) {
+            System.out.println(">>> [CRON JOB] Se vencieron " + cantidad + " Seguros.");
         }
     }
 }

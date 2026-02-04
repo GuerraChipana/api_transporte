@@ -31,7 +31,8 @@ public class Conductor {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id_conduc;
+    @Column(name = "id_conduc")
+    private Long idConduc;
 
     // RELACIÓN: Un conductor ES una persona
     @ManyToOne(fetch = FetchType.EAGER)
@@ -39,7 +40,7 @@ public class Conductor {
     private Persona persona;
 
     @Column(name = "n_licencia", nullable = false, unique = true)
-    private String nLicencia;
+    private String numLicencia;
 
     @Column(nullable = false)
     private LocalDate fecha_desde;
@@ -47,7 +48,7 @@ public class Conductor {
     @Column(nullable = false)
     private LocalDate fecha_hasta;
 
-    @Column(length = 20)
+    @Column(length = 20, columnDefinition = "VARCHAR(20) DEFAULT 'B'")
     private String clase;
 
     @Column(nullable = false, length = 20)
@@ -56,12 +57,12 @@ public class Conductor {
     @Column(length = 50)
     private String restriccion;
 
-    @Column(nullable = false, length = 10)
-    private String g_sangre;
+    @Column(nullable = false, length = 10, name = "g_sangre")
+    private String grupSangre;
 
     @Column(columnDefinition = "TINYINT DEFAULT 1")
     private Integer estado = 1;
-    
+
     private String detalle_baja;
 
     // RELACIÓN MANY-TO-MANY CON VEHÍCULOS

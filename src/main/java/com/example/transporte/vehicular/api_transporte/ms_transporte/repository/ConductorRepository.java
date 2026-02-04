@@ -7,11 +7,15 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface ConductorRepository extends JpaRepository<Conductor, Integer> {
+public interface ConductorRepository extends JpaRepository<Conductor, Long> {
 
-    // Buscar conductor por licencia
-    Optional<Conductor> findBynLicencia(String nLicencia);
+    // Validar duplicado de licencia
+    // Spring busca la variable "numLicencia" en tu entidad
+    Optional<Conductor> findByNumLicencia(String numLicencia);
 
-    // Buscar conductor por el DNI de la persona asociada
-    Optional<Conductor> findByPersonaDni(String dni);
+    // Verificar si una persona ya es conductor
+    boolean existsByPersona_IdPers(Long idPersona);
+
+    // Para el update: valida si existe licencia en otro ID diferente al mío
+    boolean existsByNumLicenciaAndIdConducNot(String numLicencia, Long idConduc);
 }

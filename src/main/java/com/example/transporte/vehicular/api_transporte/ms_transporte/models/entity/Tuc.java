@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 // import java.time.LocalDateTime;
+import java.time.Year;
 
 @Entity
 @Table(name = "tuc")
@@ -19,18 +20,18 @@ public class Tuc {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id_tuc;
+    @Column(name = "id_tuc")
+    private Long idTuc;
 
-    private Integer n_tuc;
-    private Integer ano_tuc;
+    @Column(name = "n_tuc")
+    private Long numTuc;
+
+    @Column(name = "ano_tuc")
+    private Year anoTuc;
 
     @ManyToOne
-    @JoinColumn(name = "id_asociacion")
-    private Asociacion asociacion;
-
-    @ManyToOne
-    @JoinColumn(name = "id_vehiculo", nullable = false)
-    private Vehiculo vehiculo;
+    @JoinColumn(name = "id_empadronamiento")
+    private Empadronamiento empadronamiento;
 
     @Column(nullable = false)
     private LocalDate fecha_desde;
@@ -38,10 +39,6 @@ public class Tuc {
     @Column(nullable = false)
     private LocalDate fecha_hasta;
 
-    // Usamos el Enum y el Converter que creamos antes
-    // OJO: No le ponemos 'nullable = false' en el código Java si queremos que al
-    // principio sea null
-    // para que el método automático lo llene. Pero para la BD sí es obligatorio.
     @Column(length = 20)
     private EstadoVigencia estado_vigencia;
 
@@ -49,13 +46,6 @@ public class Tuc {
     private Integer estado = 1;
 
     private String detalle_baja;
-
-    // @Column(name = "fecha_creacion", insertable = false, updatable = false)
-    // private LocalDateTime fechaCreacion;
-
-    // =================================================================
-    // LÓGICA AUTOMÁTICA (LA MAGIA)
-    // =================================================================
 
     // Se ejecuta antes de CREAR (Insert)
     @PrePersist

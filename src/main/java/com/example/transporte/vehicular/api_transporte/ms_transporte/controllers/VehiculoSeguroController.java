@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResponse;
@@ -19,7 +20,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.VehiculoSeguroService;
 import lombok.RequiredArgsConstructor;
 
-@Service
+@RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/vehiculos-seguros")
 public class VehiculoSeguroController {

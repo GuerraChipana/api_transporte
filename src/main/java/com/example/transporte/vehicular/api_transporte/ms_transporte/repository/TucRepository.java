@@ -9,9 +9,10 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.Year;
 
 @Repository
-public interface TucRepository extends JpaRepository<Tuc, Integer> {
+public interface TucRepository extends JpaRepository<Tuc, Long> {
 
     // @Modifying: Indica que esta query va a CAMBIAR datos, no solo leerlos.
     // @Transactional: Asegura que si falla a la mitad, no haga cambios parciales.
@@ -19,4 +20,11 @@ public interface TucRepository extends JpaRepository<Tuc, Integer> {
     @Transactional
     @Query("UPDATE Tuc t SET t.estado_vigencia = :vencido WHERE t.fecha_hasta < :hoy AND t.estado_vigencia = :noVencido")
     int actualizarTucsVencidos(LocalDate hoy, EstadoVigencia vencido, EstadoVigencia noVencido);
+
+    // --- NUEVO MÉTODO PARA TU VALIDACIÓN ---
+    boolean existsByNumTucAndAnoTuc(Long numTuc, Year anoTuc);
+
+    // Opcional: Validar si este Empadronamiento ya tiene un TUC vigente este año
+    // boolean existsByEmpadronamiento_IdEmpaAndAnoTucAndEstado(Long idEmpa, Year
+    // anoTuc, Integer estado);
 }

@@ -1,6 +1,8 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.empadronamiento;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Empadronamiento;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.Builder;
 import lombok.Data;
 
@@ -9,7 +11,8 @@ import lombok.Data;
 public class DtoEmpadronamientoResponse {
 
     private Long idEmpa;
-    private Long nEmpadronamiento;
+    @JsonProperty("numEmpadronamiento")
+    private Long numEmpadronamiento;
     private Integer estado;
     // private String detalleBaja;
 
@@ -39,10 +42,8 @@ public class DtoEmpadronamientoResponse {
     public static DtoEmpadronamientoResponse fromEntity(Empadronamiento e) {
         return DtoEmpadronamientoResponse.builder()
                 .idEmpa(e.getIdEmpa())
-                .nEmpadronamiento(e.getNEmpadronamiento())
+                .numEmpadronamiento(e.getNumEmpadronamiento())
                 .estado(e.getEstado())
-                // .detalleBaja(e.getDetalle_baja())
-
                 // Construimos el objeto Vehiculo anidado
                 .vehiculo(e.getVehiculo() != null ? VehiculoResumen.builder()
                         .id(e.getVehiculo().getIdVehi())

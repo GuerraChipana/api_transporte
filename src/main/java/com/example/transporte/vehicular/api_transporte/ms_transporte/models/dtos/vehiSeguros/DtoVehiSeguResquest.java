@@ -7,7 +7,7 @@ import java.time.LocalDate;
 public class DtoVehiSeguResquest {
     private Long idAseguradora;
     private Long idVehiculo;
-    private String nPoliza;
+    private String numPoliza;
     private LocalDate fecha_vigencia_desde;
     private LocalDate fecha_vigencia_hasta;
 }

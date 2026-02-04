@@ -1,5 +1,7 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros;
 
+import java.time.LocalDate;
+
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.empadronamiento.DtoEmpadronamientoResponse.VehiculoResumen;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.VehiculoSeguro;
 
@@ -12,6 +14,10 @@ public class DtoVehiSeguResponse {
     private Long id_vehseg;
     private AseguradoraResumen aseguradora;
     private VehiculoResumen vehiculo;
+    private String numPoliza;
+    private LocalDate fecha_vigencia_desde;
+    private LocalDate fecha_vigencia_hasta;
+    private String estado_vencimiento;
 
     @Data
     @Builder
@@ -36,6 +42,10 @@ public class DtoVehiSeguResponse {
                         .marca(e.getVehiculo().getMarca())
                         .imagenUrl(e.getVehiculo().getImagen_url())
                         .build() : null)
+                .numPoliza(e.getNumPoliza())
+                .fecha_vigencia_desde(e.getFecha_vigencia_desde())
+                .fecha_vigencia_hasta(e.getFecha_vigencia_hasta())
+                .estado_vencimiento(e.getEstado_vencimiento())
                 .build();
     }
 

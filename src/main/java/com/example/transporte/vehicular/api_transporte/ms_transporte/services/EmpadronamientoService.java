@@ -29,7 +29,7 @@ public class EmpadronamientoService {
     @Transactional
     public DtoEmpadronamientoResponse crearEmpad(DtoEmpadronamientoRequest dto) {
         // Validamos N° Padrón (pasamos null en ID porque es nuevo)
-        validarNumeroPadron(dto.getNEmpadronamiento(), null);
+        validarNumeroPadron(dto.getNumEmpadronamiento(), null);
 
         // Validamos y obtenemos Vehículo (pasamos null en ID porque es nuevo)
         Vehiculo vehiculo = validarYObtenerVehiculo(dto.getIdVehiculo(), null);
@@ -38,7 +38,7 @@ public class EmpadronamientoService {
         Asociacion asociacion = validarYObtenerAsociacion(dto.getIdAsociacion());
 
         Empadronamiento nuevo = new Empadronamiento();
-        nuevo.setNEmpadronamiento(dto.getNEmpadronamiento());
+        nuevo.setNumEmpadronamiento(dto.getNumEmpadronamiento());
         nuevo.setVehiculo(vehiculo);
         nuevo.setAsociacion(asociacion);
         // El estado por defecto es 1 en la entidad, pero lo aseguramos
@@ -53,10 +53,10 @@ public class EmpadronamientoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado con ID: " + id));
 
         // A. Validar cambio de N° Padrón
-        if (dto.getNEmpadronamiento() != null && !dto.getNEmpadronamiento().equals(empaActual.getNEmpadronamiento())) {
+        if (dto.getNumEmpadronamiento() != null && !dto.getNumEmpadronamiento().equals(empaActual.getNumEmpadronamiento())) {
             // Pasamos 'id' para que la validación ignore este mismo registro
-            validarNumeroPadron(dto.getNEmpadronamiento(), id);
-            empaActual.setNEmpadronamiento(dto.getNEmpadronamiento());
+            validarNumeroPadron(dto.getNumEmpadronamiento(), id);
+            empaActual.setNumEmpadronamiento(dto.getNumEmpadronamiento());
         }
 
         // B. Validar cambio de Vehículo
@@ -103,7 +103,7 @@ public class EmpadronamientoService {
     }
 
     private void validarNumeroPadron(Long nEmpadronamiento, Long idExcluir) {
-        Optional<Empadronamiento> ocupado = empaRepo.findBynEmpadronamientoAndEstado(nEmpadronamiento, 1);
+        Optional<Empadronamiento> ocupado = empaRepo.findBynumEmpadronamientoAndEstado(nEmpadronamiento, 1);
 
         if (ocupado.isPresent()) {
             // Si hay un ID para excluir (update) y coincide con el encontrado, no es error.

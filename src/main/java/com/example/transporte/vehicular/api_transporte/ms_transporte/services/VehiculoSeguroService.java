@@ -32,9 +32,9 @@ public class VehiculoSeguroService {
     public DtoVehiSeguResponse crearVehiSeguro(DtoVehiSeguResquest dto) {
 
         // A. Validar que la Póliza no exista ya (si el dato no es nulo)
-        if (dto.getNPoliza() != null && !dto.getNPoliza().isEmpty()) {
-            if (vSeguroRepo.findBynPoliza(dto.getNPoliza()).isPresent()) {
-                throw new NegocioException("El número de póliza " + dto.getNPoliza() + "ya está registrado.");
+        if (dto.getNumPoliza() != null && !dto.getNumPoliza().isEmpty()) {
+            if (vSeguroRepo.findByNumPoliza(dto.getNumPoliza()).isPresent()) {
+                throw new NegocioException("El número de póliza " + dto.getNumPoliza() + " ya está registrado.");
             }
         }
         // B. Validar Existencia de Vehículo y Aseguradora
@@ -54,7 +54,7 @@ public class VehiculoSeguroService {
         VehiculoSeguro seguro = new VehiculoSeguro();
         seguro.setVehiculo(vehiculo);
         seguro.setAseguradora(aseguradora);
-        seguro.setNPoliza(dto.getNPoliza());
+        seguro.setNumPoliza(dto.getNumPoliza());
         seguro.setFecha_vigencia_desde(dto.getFecha_vigencia_desde());
         seguro.setFecha_vigencia_hasta(dto.getFecha_vigencia_hasta());
         // E. Calcular estado automáticamente
@@ -71,12 +71,12 @@ public class VehiculoSeguroService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Seguro no encontrado"));
 
         // A. Validar cambio de Póliza (evitar duplicados)
-        if (dto.getNPoliza() != null && !dto.getNPoliza().equals(seguroActual.getNPoliza())) {
-            Optional<VehiculoSeguro> existePoliza = vSeguroRepo.findBynPoliza(dto.getNPoliza());
+        if (dto.getNumPoliza() != null && !dto.getNumPoliza().equals(seguroActual.getNumPoliza())) {
+            Optional<VehiculoSeguro> existePoliza = vSeguroRepo.findByNumPoliza(dto.getNumPoliza());
             if (existePoliza.isPresent()) {
-                throw new NegocioException("El número de póliza " + dto.getNPoliza() + " ya existe en otro registro.");
+                throw new NegocioException("El número de póliza " + dto.getNumPoliza() + " ya existe en otro registro.");
             }
-            seguroActual.setNPoliza(dto.getNPoliza());
+            seguroActual.setNumPoliza(dto.getNumPoliza());
         }
 
         // B. Actualizar Fechas y Recalcular Vencimiento
