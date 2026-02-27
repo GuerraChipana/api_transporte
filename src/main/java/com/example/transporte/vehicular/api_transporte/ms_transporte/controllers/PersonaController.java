@@ -3,10 +3,11 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.controller
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.BuscarPersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaDto;
-import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.PersonaService;
 import com.example.transporte.vehicular.api_transporte.usuarios.controllers.UserDetailsImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,8 +25,7 @@ public class PersonaController {
 
     // 1. CONSULTAR RENIEC
     @PostMapping("/reniec")
-    @PreAuthorize("hasAnyRole('superadministrador', 'administrador')") // solo roles de mayor rango
-    // @PreAuthorize("isAuthenticated()") // Cualquier rol logueado puede consultar
+    @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<Map<String, Object>> consultarReniec(
             @RequestBody BuscarPersonaDto dto,
             @AuthenticationPrincipal UserDetailsImpl userAuth) {
@@ -36,35 +36,39 @@ public class PersonaController {
     // 2. CREAR PERSONA
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<Persona> crear(@RequestBody PersonaDto dto) {
-        return ResponseEntity.ok(personaService.crearPersona(dto));
+    public ResponseEntity<PersonaResponseDto> crear(@RequestBody PersonaDto dto) {
+        return new ResponseEntity<>(personaService.crearPersona(dto), HttpStatus.CREATED);
     }
 
     // 3. LISTAR TODAS
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<Persona>> listar() {
+    public ResponseEntity<List<PersonaResponseDto>> listar() {
         return ResponseEntity.ok(personaService.listarPersonas());
     }
 
     // 4. ACTUALIZAR
     @PatchMapping("/{id}")
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<Persona> actualizar(@PathVariable Long id, @RequestBody PersonaDto dto) {
+    public ResponseEntity<PersonaResponseDto> actualizar(
+            @PathVariable Long id,
+            @RequestBody PersonaDto dto) {
         return ResponseEntity.ok(personaService.actualizarPersona(id, dto));
     }
 
-    // 4. BUSCAR POR ID
+    // 5. BUSCAR POR ID
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Persona> obtenerPorId(@PathVariable Long id) {
+    public ResponseEntity<PersonaResponseDto> obtenerPorId(@PathVariable Long id) {
         return ResponseEntity.ok(personaService.obtenerPersonaPorId(id));
     }
 
-    // 5. CAMBIAR ESTADO
+    // 6. CAMBIAR ESTADO
     @PatchMapping("/{id}/estado")
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<Persona> cambiarEstado(@PathVariable Long id, @RequestBody DTOCambioEstado dto) {
+    public ResponseEntity<PersonaResponseDto> cambiarEstado(
+            @PathVariable Long id,
+            @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(personaService.cambiarEstado(id, dto));
     }
 }

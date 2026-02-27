@@ -41,7 +41,8 @@ public class JwtUtils {
                 .claim("uid", userPrincipal.getId()) // <--- AGREGA ESTO (El ID de la BD)
                 .claim("correo", userPrincipal.getCorreo())
                 .claim("rol", userPrincipal.getRolNombre())
-
+                .claim("nombre", userPrincipal.getNombre())
+                .claim("apellidos", userPrincipal.getApPaterno() + " " + userPrincipal.getApMaterno())
                 // 5. TIEMPOS
                 .setIssuedAt(new Date())
                 .setExpiration(new Date((new Date()).getTime() + jwtExpirationMs))

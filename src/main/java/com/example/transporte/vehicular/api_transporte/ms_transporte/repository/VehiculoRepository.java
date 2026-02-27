@@ -20,4 +20,6 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
     // Validar duplicados de motor
     boolean existsBynMotor(String nMotor);
+
+    Optional<Vehiculo> findByPlacaAndEstado(String placa, Integer estado);
 }

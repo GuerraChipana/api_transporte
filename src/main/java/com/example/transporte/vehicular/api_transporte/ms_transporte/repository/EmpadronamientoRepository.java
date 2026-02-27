@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface EmpadronamientoRepository extends JpaRepository<Empadronamiento, Long> {
 
     // 1. Buscar empadronamiento activo de un vehículo
-    Optional<Empadronamiento> findByVehiculo_IdVehiAndEstado(Long idVehi, Integer estado);
+    Optional<Empadronamiento> findByVehiculo_IdVehiAndEstado(Long idVehiculo, Integer estado);
 
     // 2. Listar todos los empadronamientos de una asociación
     List<Empadronamiento> findByAsociacion_IdAsoci(Long idAsoci);

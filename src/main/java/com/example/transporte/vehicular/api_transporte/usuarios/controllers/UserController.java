@@ -10,6 +10,7 @@ import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.User
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeStatusRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserCreateRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserResponse;
+import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserUpdateRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.service.UsuarioService;
 
 import lombok.RequiredArgsConstructor;
@@ -46,7 +47,6 @@ public class UserController {
     }
 
     // 4. CAMBIAR PROPIAS CREDENCIALES: Disponible para los 4 roles
-    // "isAuthenticated()" significa: "Si tienes un token válido, pasas".
     // Esto cubre a superadmin, admin, moderador y asistente.
     @PatchMapping("/cambio-credencial")
     @PreAuthorize("isAuthenticated()")
@@ -66,4 +66,14 @@ public class UserController {
         UserResponse actualizado = usuarioService.cambiarEstado(id, dto);
         return ResponseEntity.ok(actualizado);
     }
-}
+
+    // 6. ACTUALIZAR GENERAL: Solo Superadmin y Admin
+    @PatchMapping("/{id}")
+    @PreAuthorize("hasAnyRole('superadministrador')")
+    public ResponseEntity<UserResponse> update(
+            @PathVariable Long id,
+            @RequestBody UserUpdateRequest dto) {
+        UserResponse actualizado = usuarioService.actualizarUsuario(id, dto);
+        return ResponseEntity.ok(actualizado);
+    }
+}   

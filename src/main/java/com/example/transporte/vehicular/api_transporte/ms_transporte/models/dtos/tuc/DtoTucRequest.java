@@ -6,9 +6,7 @@ import lombok.Data;
 
 @Data
 public class DtoTucRequest {
-
     private Long numTuc;
-
     private Year anoTuc;
     private Long idEmpa;
     private LocalDate fecha_desde;

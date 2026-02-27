@@ -36,27 +36,35 @@ public class SecurityConfig {
     }
 
     @Bean
+    public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
+        org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
+
+        configuration.setAllowedOrigins(java.util.List.of("http://localhost:5173"));
+        configuration.setAllowedMethods(java.util.List.of(
+                "GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"));
+        configuration.setAllowedHeaders(java.util.List.of("*"));
+        configuration.setAllowCredentials(true);
+
+        org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
+    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())
+        http
+                .cors(cors -> {
+                }) // 👈 ACTIVAMOS CORS
+                .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // 1. ZONA PÚBLICA (Cualquiera entra sin token)
-                        // Login y Registro siempre deben ser públicos
                         .requestMatchers("/api/auth/**").permitAll()
-
-                        // Si sirvieras imágenes estáticas desde Spring (opcional)
-                        // .requestMatchers("/images/**").permitAll()
-
-                        // 2. ZONA PRIVADA (Todo lo demás requiere Token)
-                        // Al usar anyRequest().authenticated(), automáticamente proteges:
-                        // - /api/usuarios/**
-                        // - /api/personas/**
-                        // - /api/vehiculos/** (cuando lo crees)
-                        // - /api/conductores/** (cuando lo crees)
-                        // SIN NECESIDAD DE AGREGARLOS AQUÍ.
+                        .requestMatchers("/api/busquedas/**").permitAll()
                         .anyRequest().authenticated());
 
-        http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(authenticationJwtTokenFilter(),
+                UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

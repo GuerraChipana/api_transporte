@@ -15,6 +15,7 @@ import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.User
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeStatusRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserCreateRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserResponse;
+import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserUpdateRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.entity.RolUsuario;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.entity.Usuario;
 
@@ -55,6 +56,42 @@ public class UsuarioServiceImpl implements UsuarioService, UserDetailsService {
         usuario.setContrasena(passwordEncoder.encode(request.getContrasena()));
         usuario.setRol(RolUsuario.valueOf(request.getRol()));
         usuario.setEstado(1); // Asumo que se crea activo por defecto
+
+        usuarioRepository.save(usuario);
+        return new UserResponse(usuario);
+    }
+
+    // --- NUEVO MÉTODO PARA ACTUALIZAR USUARIO ---
+    @Override
+    public UserResponse actualizarUsuario(Long id, UserUpdateRequest request) {
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new NegocioException("Usuario no encontrado", HttpStatus.NOT_FOUND));
+
+        if (request.getUsuario() != null && !request.getUsuario().equals(usuario.getUsuario())) {
+            if (usuarioRepository.existsByUsuario(request.getUsuario())) {
+                throw new NegocioException("El nombre de usuario ya está en uso", HttpStatus.CONFLICT);
+            }
+            usuario.setUsuario(request.getUsuario());
+        }
+
+        if (request.getCorreo() != null && !request.getCorreo().equals(usuario.getCorreo())) {
+            if (usuarioRepository.existsByCorreo(request.getCorreo())) {
+                throw new NegocioException("El correo ya está en uso", HttpStatus.CONFLICT);
+            }
+            usuario.setCorreo(request.getCorreo());
+        }
+
+        usuario.setNombre(request.getNombre());
+        usuario.setAp_paterno(request.getApPaterno());
+        usuario.setAp_materno(request.getApMaterno());
+
+        if (request.getRol() != null) {
+            try {
+                usuario.setRol(RolUsuario.valueOf(request.getRol()));
+            } catch (IllegalArgumentException e) {
+                throw new NegocioException("Rol no válido", HttpStatus.BAD_REQUEST);
+            }
+        }
 
         usuarioRepository.save(usuario);
         return new UserResponse(usuario);

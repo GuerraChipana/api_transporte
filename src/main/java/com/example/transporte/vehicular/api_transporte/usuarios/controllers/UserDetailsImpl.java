@@ -26,6 +26,18 @@ public class UserDetailsImpl implements UserDetails {
         return user.getUsuario();
     }
 
+    public String getNombre() {
+        return user.getNombre();
+    }
+
+    public String getApPaterno() {
+        return user.getAp_paterno();
+    }
+
+    public String getApMaterno() {
+        return user.getAp_materno();
+    }
+
     @Override
     public String getPassword() {
         return user.getContrasena();

@@ -8,8 +8,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import com.example.transporte.vehicular.api_transporte.usuarios.auth.dto.JwtResponse;
 import com.example.transporte.vehicular.api_transporte.usuarios.auth.security.JwtUtils;
-import com.example.transporte.vehicular.api_transporte.usuarios.controllers.UserDetailsImpl;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -29,12 +29,7 @@ public class AuthController {
         String jwt = jwtUtils.generateJwtToken(authentication);
 
         // Obtenemos los detalles para enviarlos en el JSON también
-        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
 
-        return ResponseEntity.ok(new JwtResponse(
-                jwt,
-                userDetails.getUsername(),
-                userDetails.getCorreo(),
-                userDetails.getRolNombre()));
+        return ResponseEntity.ok(new JwtResponse(jwt));
     }
 }

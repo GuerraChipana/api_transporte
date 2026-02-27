@@ -48,9 +48,9 @@ public class Conductor {
     @Column(nullable = false)
     private LocalDate fecha_hasta;
 
-    @Column(length = 20, columnDefinition = "VARCHAR(20) DEFAULT 'B'")
-    private String clase;
-
+    @Column(length = 20)
+    private String clase = "B";
+    
     @Column(nullable = false, length = 20)
     private String categoria;
 

@@ -217,24 +217,31 @@ public class VehiculoService {
     // --- MÉTODOS AUXILIARES ---
 
     private void actualizarPropietarios(Vehiculo vehiculo, VehiculoDto dto) {
-        // Solo cambiamos si envían IDs nuevos
+
+        // --- PROPIETARIO 1 ---
         if (dto.getPropietario1Id() != null) {
             Persona p1 = personaRepository.findById(dto.getPropietario1Id())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Propietario 1 no encontrado"));
             vehiculo.setPropietario1(p1);
         }
 
-        // El propietario 2 puede ser borrado si mandan 0 o -1 (lógica opcional), aquí
-        // asumimos reemplazo simple
+        // --- PROPIETARIO 2 ---
         if (dto.getPropietario2Id() != null) {
+            // Si mandan un ID válido -> lo actualizamos
             Persona p2 = personaRepository.findById(dto.getPropietario2Id())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Propietario 2 no encontrado"));
             vehiculo.setPropietario2(p2);
+
+        } else {
+            // 🔥 SI NO MANDAN NADA → LO ELIMINAMOS
+            vehiculo.setPropietario2(null);
         }
 
-        // Validación final de que no sean iguales
+        // Validación final
         if (vehiculo.getPropietario2() != null &&
-                vehiculo.getPropietario1().getId_pers().equals(vehiculo.getPropietario2().getId_pers())) {
+                vehiculo.getPropietario1().getIdPers()
+                        .equals(vehiculo.getPropietario2().getIdPers())) {
+
             throw new NegocioException("Los propietarios no pueden ser la misma persona.");
         }
     }

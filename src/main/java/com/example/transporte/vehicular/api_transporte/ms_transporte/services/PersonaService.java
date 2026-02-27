@@ -6,6 +6,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 // IMPORTS DE TUS NUEVOS DTOS ORGANIZADOS
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.BuscarPersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaDto;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.PersonaRepository;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.entity.Usuario;
@@ -22,6 +23,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -79,8 +81,7 @@ public class PersonaService {
 
     // --- 2. CREAR PERSONA ---
     @Transactional
-    public Persona crearPersona(PersonaDto dto) {
-
+    public PersonaResponseDto crearPersona(PersonaDto dto) {
         if (personaRepository.existsByDni(dto.getDni())) {
             throw new NegocioException("Ya existe una persona con el DNI " + dto.getDni());
         }
@@ -99,10 +100,8 @@ public class PersonaService {
         persona.setCorreo(dto.getCorreo());
         persona.setDomicilio(dto.getDomicilio());
 
-        // Manejo de IMAGEN (Base64 -> FTP)
         if (dto.getFotoBase64() != null && !dto.getFotoBase64().isEmpty()) {
             try {
-                // Subimos al FTP y obtenemos la URL pública
                 String urlFoto = storageService.subirBase64(dto.getFotoBase64(), "img_pers", dto.getDni());
                 persona.setFoto(urlFoto);
             } catch (Exception e) {
@@ -110,16 +109,17 @@ public class PersonaService {
             }
         }
 
-        return personaRepository.save(persona);
+        Persona personaGuardada = personaRepository.save(persona);
+        return PersonaResponseDto.fromEntity(personaGuardada);
     }
 
-    // --- 3. ACTUALIZAR PERSONA (PATCH - Solo actualiza lo que envías) ---
+    // --- 3. ACTUALIZAR PERSONA ---
     @Transactional
-    public Persona actualizarPersona(Long id, PersonaDto dto) {
+    public PersonaResponseDto actualizarPersona(Long id, PersonaDto dto) {
         Persona persona = personaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada con ID: " + id));
 
-        // 1. DNI (Validar duplicado solo si se envía y es diferente al actual)
+        // Validaciones y seteos (se mantienen igual a tu código)
         if (dto.getDni() != null && !dto.getDni().isEmpty()) {
             if (!dto.getDni().equals(persona.getDni()) && personaRepository.existsByDni(dto.getDni())) {
                 throw new NegocioException("El DNI ya está registrado por otra persona.");
@@ -127,48 +127,26 @@ public class PersonaService {
             persona.setDni(dto.getDni());
         }
 
-        // 2. Nombre
-        if (dto.getNombre() != null && !dto.getNombre().isEmpty()) {
+        if (dto.getNombre() != null && !dto.getNombre().isEmpty())
             persona.setNombre(dto.getNombre());
-        }
-
-        // 3. Apellido Paterno
-        if (dto.getApPaterno() != null && !dto.getApPaterno().isEmpty()) {
+        if (dto.getApPaterno() != null && !dto.getApPaterno().isEmpty())
             persona.setAp_paterno(dto.getApPaterno());
-        }
-
-        // 4. Apellido Materno
-        if (dto.getApMaterno() != null) { // Puede querer borrarlo enviando cadena vacía, así que solo validamos null
+        if (dto.getApMaterno() != null)
             persona.setAp_materno(dto.getApMaterno());
-        }
-
-        // 5. Teléfono
-        if (dto.getTelefono() != null) {
+        if (dto.getTelefono() != null)
             persona.setTelefono(dto.getTelefono());
-        }
-
-        // 6. Ubigeo
-        if (dto.getUbigeo() != null) {
+        if (dto.getUbigeo() != null)
             persona.setUbigeo(dto.getUbigeo());
-        }
-
-        // 7. Domicilio
-        if (dto.getDomicilio() != null) {
+        if (dto.getDomicilio() != null)
             persona.setDomicilio(dto.getDomicilio());
-        }
 
-        // 8. Correo (Validar duplicado solo si se envía y es diferente)
         if (dto.getCorreo() != null && !dto.getCorreo().isEmpty()) {
-            // Solo validamos si el correo es diferente al que ya tiene
-            if (!dto.getCorreo().equals(persona.getCorreo())) {
-                if (personaRepository.existsByCorreo(dto.getCorreo())) {
-                    throw new NegocioException("El correo ya está en uso por otra persona.");
-                }
+            if (!dto.getCorreo().equals(persona.getCorreo()) && personaRepository.existsByCorreo(dto.getCorreo())) {
+                throw new NegocioException("El correo ya está en uso por otra persona.");
             }
             persona.setCorreo(dto.getCorreo());
         }
 
-        // 9. Foto (Ya lo tenías bien, es opcional)
         if (dto.getFotoBase64() != null && !dto.getFotoBase64().isEmpty()) {
             try {
                 String urlFoto = storageService.subirBase64(dto.getFotoBase64(), "img_pers", persona.getDni());
@@ -178,23 +156,27 @@ public class PersonaService {
             }
         }
 
-        return personaRepository.save(persona);
+        Persona personaActualizada = personaRepository.save(persona);
+        return PersonaResponseDto.fromEntity(personaActualizada);
     }
 
-    // --- 4. LISTAR ---
-    public List<Persona> listarPersonas() {
-        return personaRepository.findAll();
+    // --- 4. LISTAR PERSONAS ---
+    public List<PersonaResponseDto> listarPersonas() {
+        return personaRepository.findAll().stream()
+                .map(PersonaResponseDto::fromEntity) // Convertimos cada Entidad a DTO
+                .collect(Collectors.toList());
     }
 
-    // --- 4. Buscar por ID ---
-    public Persona obtenerPersonaPorId(Long id) {
-        return personaRepository.findById(id)
+    // --- 5. BUSCAR POR ID ---
+    public PersonaResponseDto obtenerPersonaPorId(Long id) {
+        Persona persona = personaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada con ID: " + id));
+        return PersonaResponseDto.fromEntity(persona);
     }
 
-    // --- 5. CAMBIAR ESTADO ---
+    // --- 6. CAMBIAR ESTADO ---
     @Transactional
-    public Persona cambiarEstado(Long id, DTOCambioEstado dto) {
+    public PersonaResponseDto cambiarEstado(Long id, DTOCambioEstado dto) {
         Persona persona = personaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada"));
 
@@ -206,6 +188,7 @@ public class PersonaService {
             persona.setDetalle_baja(null);
         }
 
-        return personaRepository.save(persona);
+        Persona personaActualizada = personaRepository.save(persona);
+        return PersonaResponseDto.fromEntity(personaActualizada);
     }
 }

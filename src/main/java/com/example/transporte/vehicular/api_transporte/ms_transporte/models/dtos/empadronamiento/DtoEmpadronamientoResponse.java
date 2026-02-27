@@ -14,7 +14,6 @@ public class DtoEmpadronamientoResponse {
     @JsonProperty("numEmpadronamiento")
     private Long numEmpadronamiento;
     private Integer estado;
-    // private String detalleBaja;
 
     // AQUI ESTÁ EL CAMBIO: Usamos objetos en lugar de campos sueltos
     private VehiculoResumen vehiculo;

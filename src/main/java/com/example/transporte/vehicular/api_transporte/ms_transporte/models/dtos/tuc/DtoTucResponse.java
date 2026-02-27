@@ -5,7 +5,6 @@ import java.time.Year;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.empadronamiento.DtoEmpadronamientoResponse.VehiculoResumen;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Tuc;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.Builder;
 import lombok.Data;

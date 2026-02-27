@@ -18,6 +18,7 @@ public class DtoVehiSeguResponse {
     private LocalDate fecha_vigencia_desde;
     private LocalDate fecha_vigencia_hasta;
     private String estado_vencimiento;
+    private Integer estado;
 
     @Data
     @Builder
@@ -46,6 +47,7 @@ public class DtoVehiSeguResponse {
                 .fecha_vigencia_desde(e.getFecha_vigencia_desde())
                 .fecha_vigencia_hasta(e.getFecha_vigencia_hasta())
                 .estado_vencimiento(e.getEstado_vencimiento())
+                .estado(e.getEstado())
                 .build();
     }
 

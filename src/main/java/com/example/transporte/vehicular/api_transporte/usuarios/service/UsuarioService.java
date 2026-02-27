@@ -6,6 +6,7 @@ import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.User
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeStatusRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserCreateRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserResponse;
+import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserUpdateRequest;
 
 public interface UsuarioService {
 
@@ -23,4 +24,7 @@ public interface UsuarioService {
 
     // Cambiar estado (activo / inactivo)
     UserResponse cambiarEstado(Long id, UserChangeStatusRequest request);
+
+    // Actualizar usuario general
+    UserResponse actualizarUsuario(Long id, UserUpdateRequest request);
 }

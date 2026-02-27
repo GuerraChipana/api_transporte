@@ -25,7 +25,8 @@ import lombok.Setter;
 public class Persona {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id_pers;
+    @Column(name = "id_pers")
+    private Long idPers;
 
     @Column(length = 8, nullable = false)
     private String dni;

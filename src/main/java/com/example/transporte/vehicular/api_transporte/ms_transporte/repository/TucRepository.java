@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.Optional;
 
 @Repository
 public interface TucRepository extends JpaRepository<Tuc, Long> {
@@ -27,4 +28,6 @@ public interface TucRepository extends JpaRepository<Tuc, Long> {
     // Opcional: Validar si este Empadronamiento ya tiene un TUC vigente este año
     // boolean existsByEmpadronamiento_IdEmpaAndAnoTucAndEstado(Long idEmpa, Year
     // anoTuc, Integer estado);
+
+    Optional<Tuc> findByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
 }
