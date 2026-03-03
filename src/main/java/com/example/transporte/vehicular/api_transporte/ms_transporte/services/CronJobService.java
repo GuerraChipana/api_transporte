@@ -20,7 +20,7 @@ public class CronJobService {
 
     // TAREA 1: TUCs (A la medianoche con 1 minuto)
     @Transactional // Agregamos Transactional por si acaso
-    @Scheduled(cron = "0 1 0 * * *") 
+    @Scheduled(cron = "16 52 16 * * *") 
     public void barridoDiarioDeVencimientosTuc() {
         System.out.println(">>> [CRON JOB] Verificando TUCs...");
 

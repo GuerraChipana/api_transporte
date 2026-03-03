@@ -15,6 +15,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,25 +43,45 @@ public class PersonaService {
     @Value("${reniec.ruc}")
     private String reniecRuc;
 
+    @Value("${reniec.dniUser}")
+    private String dniUser;
+
+    // --- 1. CONSULTAR RENIEC ---
+    // Asegúrate de tener estos imports en la parte superior:
+    // import org.springframework.http.HttpEntity;
+    // import org.springframework.http.HttpHeaders;
+    // import org.springframework.http.HttpMethod;
+
     // --- 1. CONSULTAR RENIEC ---
     public Map<String, Object> consultarPersona(BuscarPersonaDto dto, Long idUserAuth) {
 
-        // Obtenemos dni del usuario que consulta (para auditoría de la API Reniec)
-        Usuario usuarioAuth = usuarioRepository.findById(idUserAuth)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
-
         String url = String.format("%s?nuDniConsulta=%s&nuDniUsuario=%s&nuRucUsuario=%s&password=%s&out=json",
-                reniecUrl, dto.getDni(), usuarioAuth.getDni(), reniecRuc, dto.getPassword_consulta());
+                reniecUrl, dto.getDni(), dniUser, reniecRuc, dto.getPassword_consulta());
 
         try {
-            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            // 1. Configuramos los Headers para saltar la pantalla de Ngrok
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("ngrok-skip-browser-warning", "true");
+            HttpEntity<String> entity = new HttpEntity<>(headers);
+
+            // 2. Usamos exchange en lugar de getForEntity para poder enviar el Header
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
+
+            // LOG TEMPORAL: Esto te ayudará a ver en consola qué responde Node.js/Ngrok
+            // realmente
+            System.out.println("Respuesta cruda del proxy: " + response.getBody());
 
             ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(response.getBody());
             JsonNode datos = root.path("consultarResponse").path("return").path("datosPersona");
 
+            // 3. Validamos si el nodo existe
             if (datos.isMissingNode()) {
-                throw new NegocioException("No se encontraron datos en RENIEC para el DNI: " + dto.getDni());
+                // Obtenemos el mensaje de error de RENIEC si es que lo enviaron
+                String deResultado = root.path("consultarResponse").path("return").path("deResultado")
+                        .asText("Sin detalles");
+                throw new NegocioException(
+                        "No se encontraron datos en RENIEC para el DNI: " + dto.getDni() + ". Detalle: " + deResultado);
             }
 
             Map<String, Object> resultado = new HashMap<>();
@@ -75,7 +98,7 @@ public class PersonaService {
         } catch (Exception e) {
             if (e instanceof NegocioException)
                 throw (NegocioException) e;
-            throw new NegocioException("Error en comunicación con RENIEC: " + e.getMessage());
+            throw new NegocioException("Error en comunicación con RENIEC (Proxy): " + e.getMessage());
         }
     }
 

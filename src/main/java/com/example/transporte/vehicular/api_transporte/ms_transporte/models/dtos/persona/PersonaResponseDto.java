@@ -36,7 +36,7 @@ public class PersonaResponseDto {
                 .idPers(p.getIdPers())
                 .dni(p.getDni())
                 .nombre(p.getNombre())
-                .apPaterno(p.getAp_paterno()) // Suponiendo que tu entidad usa snake_case
+                .apPaterno(p.getAp_paterno())
                 .apMaterno(p.getAp_materno())
                 .telefono(p.getTelefono())
                 .ubigeo(p.getUbigeo())

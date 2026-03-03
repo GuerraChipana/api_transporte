@@ -18,4 +18,7 @@ public interface ConductorRepository extends JpaRepository<Conductor, Long> {
 
     // Para el update: valida si existe licencia en otro ID diferente al mío
     boolean existsByNumLicenciaAndIdConducNot(String numLicencia, Long idConduc);
+
+    // Si tu estado es Integer (1=Activo, 0=Inactivo)
+    long countByEstado(Integer estado);
 }

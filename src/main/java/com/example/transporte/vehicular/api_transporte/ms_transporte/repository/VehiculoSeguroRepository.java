@@ -24,6 +24,9 @@ public interface VehiculoSeguroRepository extends JpaRepository<VehiculoSeguro, 
     // Listar seguros por aseguradora
     List<VehiculoSeguro> findByAseguradora_IdAseg(Long idAseg);
 
+    // Si tu estado es Integer (1=Activo, 0=Inactivo)
+    long countByEstado(Integer estado);
+
     // --- NUEVO: ACTUALIZACIÓN MASIVA DE SEGUROS VENCIDOS ---
     @Modifying
     @Query("UPDATE VehiculoSeguro s SET s.estado_vencimiento = 'Vencido' " +

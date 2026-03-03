@@ -15,4 +15,7 @@ public interface PersonaRepository extends JpaRepository<Persona, Long> {
 
     // Validar duplicados ignorando mayúsculas/minúsculas si quieres
     boolean existsByCorreo(String correo);
+
+    // Si tu estado es Integer (1=Activo, 0=Inactivo)
+    long countByEstado(Integer estado);
 }

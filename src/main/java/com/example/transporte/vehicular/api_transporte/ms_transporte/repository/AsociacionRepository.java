@@ -10,4 +10,6 @@ public interface AsociacionRepository extends JpaRepository<Asociacion, Long> {
 
     boolean existsByNombre(String nombre);
 
+    // Si tu estado es Integer (1=Activo, 0=Inactivo)
+    long countByEstado(Integer estado);
 }

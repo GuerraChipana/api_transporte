@@ -10,6 +10,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.enti
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Vehiculo;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.AsociacionRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.EmpadronamientoRepository;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.TucRepository; // IMPORTANTE: Importar el repositorio de TUC
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,9 @@ public class EmpadronamientoService {
     private final EmpadronamientoRepository empaRepo;
     private final VehiculoRepository vehiculoRepo;
     private final AsociacionRepository asociacionRepo;
+
+    // 1. Inyectamos el repositorio de TUC
+    private final TucRepository tucRepo;
 
     @Transactional
     public DtoEmpadronamientoResponse crearEmpad(DtoEmpadronamientoRequest dto) {
@@ -53,7 +57,8 @@ public class EmpadronamientoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado con ID: " + id));
 
         // A. Validar cambio de N° Padrón
-        if (dto.getNumEmpadronamiento() != null && !dto.getNumEmpadronamiento().equals(empaActual.getNumEmpadronamiento())) {
+        if (dto.getNumEmpadronamiento() != null
+                && !dto.getNumEmpadronamiento().equals(empaActual.getNumEmpadronamiento())) {
             // Pasamos 'id' para que la validación ignore este mismo registro
             validarNumeroPadron(dto.getNumEmpadronamiento(), id);
             empaActual.setNumEmpadronamiento(dto.getNumEmpadronamiento());
@@ -86,20 +91,31 @@ public class EmpadronamientoService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado con ID: " + id));
     }
 
+    @Transactional
     public DtoEmpadronamientoResponse cambiarEstado(Long id, DTOCambioEstado dto) {
         Empadronamiento empa = empaRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado"));
 
-        if (empa.getEstado() == 1 && dto.getEstado() == 0 &&
-                (dto.getDetalle_baja() == null || dto.getDetalle_baja().isBlank())) {
+        // 2. Agregamos las reglas de negocio al intentar dar de baja (estado 0)
+        if (empa.getEstado() == 1 && dto.getEstado() == 0) {
 
-            throw new IllegalArgumentException(
-                    "El detalle de baja es obligatorio al desactivar el vehículo");
+            // Regla A: Exigir detalle de baja
+            if (dto.getDetalle_baja() == null || dto.getDetalle_baja().isBlank()) {
+                throw new NegocioException("El detalle de baja es obligatorio al desactivar el empadronamiento.");
+            }
+
+            // Regla B: Impedir baja si existe un TUC activo asociado
+            boolean tieneTucActivo = tucRepo.existsByEmpadronamiento_IdEmpaAndEstado(id, 1);
+            if (tieneTucActivo) {
+                throw new NegocioException(
+                        "No se puede dar de baja el empadronamiento porque tiene un TUC activo asociado. Primero debe anular o dar de baja el TUC correspondiente.");
+            }
         }
+
         empa.setEstado(dto.getEstado());
         empa.setDetalle_baja(dto.getEstado() == 0 ? dto.getDetalle_baja() : null);
-        return DtoEmpadronamientoResponse.fromEntity(empaRepo.save(empa));
 
+        return DtoEmpadronamientoResponse.fromEntity(empaRepo.save(empa));
     }
 
     private void validarNumeroPadron(Long nEmpadronamiento, Long idExcluir) {

@@ -29,5 +29,12 @@ public interface TucRepository extends JpaRepository<Tuc, Long> {
     // boolean existsByEmpadronamiento_IdEmpaAndAnoTucAndEstado(Long idEmpa, Year
     // anoTuc, Integer estado);
 
+    // Retorna true si encuentra al menos un TUC asociado a ese ID de
+    // Empadronamiento y con ese estado
+    boolean existsByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
+
+    // Si tu estado es Integer (1=Activo, 0=Inactivo)
+    long countByEstado(Integer estado);
+
     Optional<Tuc> findByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
 }

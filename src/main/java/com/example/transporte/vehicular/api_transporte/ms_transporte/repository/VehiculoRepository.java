@@ -22,4 +22,7 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
     boolean existsBynMotor(String nMotor);
 
     Optional<Vehiculo> findByPlacaAndEstado(String placa, Integer estado);
+
+    // Si tu estado es Integer (1=Activo, 0=Inactivo)
+    long countByEstado(Integer estado);
 }
