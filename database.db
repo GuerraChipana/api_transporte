@@ -1,0 +1,626 @@
+-- ===================================================
+-- Tabla de auditoría (tu versión preferida)
+-- ===================================================
+DROP TABLE IF EXISTS auditoria;
+CREATE TABLE auditoria (
+    id_auditoria BIGINT AUTO_INCREMENT PRIMARY KEY,
+    tabla VARCHAR(100) NOT NULL,
+    id_registro BIGINT NOT NULL,
+    operacion ENUM('INSERT','UPDATE','DELETE') NOT NULL,
+    usuario INT NULL,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    valores_antes JSON NULL,
+    valores_despues JSON NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Para que los triggers pongan el usuario adecuado, la app debe SET @app_user_id = <id_user>; 
+-- si no se setea, quedará NULL en auditoria.usuario
+
+-- ===================================================
+-- Tabla usuarios (user_sistemas) - adaptada (sin id_usuario repetido)
+-- ===================================================
+DROP TABLE IF EXISTS user_sistemas;
+CREATE TABLE user_sistemas (
+  id_user INT NOT NULL AUTO_INCREMENT,
+  dni VARCHAR(8) NOT NULL,
+  nombre VARCHAR(100) NOT NULL,
+  ap_paterno VARCHAR(100) NOT NULL,
+  ap_materno VARCHAR(100) NOT NULL,
+  correo VARCHAR(100) NOT NULL,
+  usuario VARCHAR(50) NOT NULL,
+  contrasena VARCHAR(255) NOT NULL,
+  rol ENUM('superadministrador','administrador','moderador','asistente') NOT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(		400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  two_factor_secret VARCHAR(255) DEFAULT NULL,
+  is_two_factor_enabled TINYINT(1) DEFAULT 0,
+  PRIMARY KEY (id_user),
+  UNIQUE KEY uq_user_dni (dni),
+  UNIQUE KEY uq_user_correo (correo),
+  UNIQUE KEY uq_user_usuario (usuario)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Trigger user_sistemas: auditoría
+DROP TRIGGER IF EXISTS trg_user_sistemas_insert;
+DROP TRIGGER IF EXISTS trg_user_sistemas_update;
+DROP TRIGGER IF EXISTS trg_user_sistemas_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_user_sistemas_insert
+AFTER INSERT ON user_sistemas
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES (
+    'user_sistemas',
+    NEW.id_user,
+    'INSERT',
+    @app_user_id,
+    JSON_OBJECT(
+      'dni', NEW.dni,
+      'nombre', NEW.nombre,
+      'ap_paterno', NEW.ap_paterno,
+      'ap_materno', NEW.ap_materno,
+      'correo', NEW.correo,
+      'usuario', NEW.usuario
+    )
+  );
+END$$
+
+CREATE TRIGGER trg_user_sistemas_update
+BEFORE UPDATE ON user_sistemas
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES (
+    'user_sistemas',
+    OLD.id_user,
+    'UPDATE',
+    @app_user_id,
+    JSON_OBJECT(
+      'dni', OLD.dni,
+      'nombre', OLD.nombre,
+      'ap_paterno', OLD.ap_paterno,
+      'ap_materno', OLD.ap_materno,
+      'correo', OLD.correo,
+      'usuario', OLD.usuario
+    ),
+    JSON_OBJECT(
+      'dni', NEW.dni,
+      'nombre', NEW.nombre,
+      'ap_paterno', NEW.ap_paterno,
+      'ap_materno', NEW.ap_materno,
+      'correo', NEW.correo,
+      'usuario', NEW.usuario
+    )
+  );
+END$$
+
+CREATE TRIGGER trg_user_sistemas_delete
+BEFORE DELETE ON user_sistemas
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES (
+    'user_sistemas',
+    OLD.id_user,
+    'DELETE',
+    @app_user_id,
+    JSON_OBJECT(
+      'dni', OLD.dni,
+      'nombre', OLD.nombre,
+      'ap_paterno', OLD.ap_paterno,
+      'ap_materno', OLD.ap_materno,
+      'correo', OLD.correo,
+      'usuario', OLD.usuario
+    )
+  );
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Personas
+-- ===================================================
+DROP TABLE IF EXISTS personas;
+CREATE TABLE personas (
+  id_pers INT NOT NULL AUTO_INCREMENT,
+  dni VARCHAR(8) NOT NULL,
+  nombre VARCHAR(100) NOT NULL,
+  ap_paterno VARCHAR(100) NOT NULL,
+  ap_materno VARCHAR(100) DEFAULT NULL,
+  telefono VARCHAR(11) DEFAULT NULL,
+  ubigeo VARCHAR(150) DEFAULT NULL,
+  correo VARCHAR(100) DEFAULT NULL,
+  domicilio VARCHAR(250) DEFAULT NULL,
+  foto TEXT DEFAULT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_pers),
+  UNIQUE KEY uq_personas_dni (dni),
+  UNIQUE KEY uq_personas_correo (correo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers personas
+DROP TRIGGER IF EXISTS trg_personas_insert;
+DROP TRIGGER IF EXISTS trg_personas_update;
+DROP TRIGGER IF EXISTS trg_personas_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_personas_insert
+AFTER INSERT ON personas
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES (
+    'personas',
+    NEW.id_pers,
+    'INSERT',
+    @app_user_id,
+    JSON_OBJECT('dni',NEW.dni,'nombre',NEW.nombre,'ap_paterno',NEW.ap_paterno,'ap_materno',NEW.ap_materno,'correo',NEW.correo,'telefono',NEW.telefono)
+  );
+END$$
+
+CREATE TRIGGER trg_personas_update
+BEFORE UPDATE ON personas
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES (
+    'personas',
+    OLD.id_pers,
+    'UPDATE',
+    @app_user_id,
+    JSON_OBJECT('dni',OLD.dni,'nombre',OLD.nombre,'ap_paterno',OLD.ap_paterno,'ap_materno',OLD.ap_materno,'correo',OLD.correo,'telefono',OLD.telefono),
+    JSON_OBJECT('dni',NEW.dni,'nombre',NEW.nombre,'ap_paterno',NEW.ap_paterno,'ap_materno',NEW.ap_materno,'correo',NEW.correo,'telefono',NEW.telefono)
+  );
+END$$
+
+CREATE TRIGGER trg_personas_delete
+BEFORE DELETE ON personas
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES (
+    'personas',
+    OLD.id_pers,
+    'DELETE',
+    @app_user_id,
+    JSON_OBJECT('dni',OLD.dni,'nombre',OLD.nombre,'ap_paterno',OLD.ap_paterno,'ap_materno',OLD.ap_materno,'correo',OLD.correo,'telefono',OLD.telefono)
+  );
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Asociaciones
+-- ===================================================
+DROP TABLE IF EXISTS asociaciones;
+CREATE TABLE asociaciones (
+  id_asoci INT NOT NULL AUTO_INCREMENT,
+  nombre VARCHAR(100) NOT NULL,
+  documento VARCHAR(200) NOT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_asoci)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers asociaciones
+DROP TRIGGER IF EXISTS trg_asociaciones_insert;
+DROP TRIGGER IF EXISTS trg_asociaciones_update;
+DROP TRIGGER IF EXISTS trg_asociaciones_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_asociaciones_insert
+AFTER INSERT ON asociaciones
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('asociaciones',NEW.id_asoci,'INSERT',@app_user_id,JSON_OBJECT('nombre',NEW.nombre,'documento',NEW.documento));
+END$$
+
+CREATE TRIGGER trg_asociaciones_update
+BEFORE UPDATE ON asociaciones
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES ('asociaciones',OLD.id_asoci,'UPDATE',@app_user_id,
+    JSON_OBJECT('nombre',OLD.nombre,'documento',OLD.documento),
+    JSON_OBJECT('nombre',NEW.nombre,'documento',NEW.documento)
+  );
+END$$
+
+CREATE TRIGGER trg_asociaciones_delete
+BEFORE DELETE ON asociaciones
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('asociaciones',OLD.id_asoci,'DELETE',@app_user_id,JSON_OBJECT('nombre',OLD.nombre,'documento',OLD.documento));
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Aseguradoras
+-- ===================================================
+DROP TABLE IF EXISTS aseguradoras;
+CREATE TABLE aseguradoras (
+  id_aseg INT NOT NULL AUTO_INCREMENT,
+  aseguradora VARCHAR(50) NOT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_aseg)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers aseguradoras
+DROP TRIGGER IF EXISTS trg_aseguradoras_insert;
+DROP TRIGGER IF EXISTS trg_aseguradoras_update;
+DROP TRIGGER IF EXISTS trg_aseguradoras_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_aseguradoras_insert
+AFTER INSERT ON aseguradoras
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('aseguradoras',NEW.id_aseg,'INSERT',@app_user_id,JSON_OBJECT('aseguradora',NEW.aseguradora));
+END$$
+
+CREATE TRIGGER trg_aseguradoras_update
+BEFORE UPDATE ON aseguradoras
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES ('aseguradoras',OLD.id_aseg,'UPDATE',@app_user_id,
+    JSON_OBJECT('aseguradora',OLD.aseguradora),
+    JSON_OBJECT('aseguradora',NEW.aseguradora)
+  );
+END$$
+
+CREATE TRIGGER trg_aseguradoras_delete
+BEFORE DELETE ON aseguradoras
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('aseguradoras',OLD.id_aseg,'DELETE',@app_user_id,JSON_OBJECT('aseguradora',OLD.aseguradora));
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Conductores (referencia a personas)
+-- ===================================================
+DROP TABLE IF EXISTS conductores;
+CREATE TABLE conductores (
+  id_conduc INT NOT NULL AUTO_INCREMENT,
+  id_persona INT NOT NULL,
+  n_licencia VARCHAR(25) NOT NULL,
+  fecha_desde DATE NOT NULL,
+  fecha_hasta DATE NOT NULL,
+  estado_vigencia ENUM('No Vencido','Vencido') NOT NULL,
+  clase VARCHAR(20) DEFAULT 'B',
+  categoria VARCHAR(20) NOT NULL,
+  restriccion VARCHAR(50) DEFAULT NULL,
+  g_sangre VARCHAR(10) NOT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_conduc),
+  KEY idx_conductor_persona (id_persona),
+  CONSTRAINT fk_conductores_personas FOREIGN KEY (id_persona) REFERENCES personas(id_pers) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers conductores
+DROP TRIGGER IF EXISTS trg_conductores_insert;
+DROP TRIGGER IF EXISTS trg_conductores_update;
+DROP TRIGGER IF EXISTS trg_conductores_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_conductores_insert
+AFTER INSERT ON conductores
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('conductores',NEW.id_conduc,'INSERT',@app_user_id,
+    JSON_OBJECT('id_persona',NEW.id_persona,'n_licencia',NEW.n_licencia,'fecha_desde',NEW.fecha_desde,'fecha_hasta',NEW.fecha_hasta,'categoria',NEW.categoria)
+  );
+END$$
+
+CREATE TRIGGER trg_conductores_update
+BEFORE UPDATE ON conductores
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES ('conductores',OLD.id_conduc,'UPDATE',@app_user_id,
+    JSON_OBJECT('id_persona',OLD.id_persona,'n_licencia',OLD.n_licencia,'fecha_desde',OLD.fecha_desde,'fecha_hasta',OLD.fecha_hasta,'categoria',OLD.categoria),
+    JSON_OBJECT('id_persona',NEW.id_persona,'n_licencia',NEW.n_licencia,'fecha_desde',NEW.fecha_desde,'fecha_hasta',NEW.fecha_hasta,'categoria',NEW.categoria)
+  );
+END$$
+
+CREATE TRIGGER trg_conductores_delete
+BEFORE DELETE ON conductores
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('conductores',OLD.id_conduc,'DELETE',@app_user_id,
+    JSON_OBJECT('id_persona',OLD.id_persona,'n_licencia',OLD.n_licencia,'fecha_desde',OLD.fecha_desde,'fecha_hasta',OLD.fecha_hasta,'categoria',OLD.categoria)
+  );
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Vehículos
+-- ===================================================
+DROP TABLE IF EXISTS vehiculos;
+CREATE TABLE vehiculos (
+  id_vehi INT NOT NULL AUTO_INCREMENT,
+  imagen_url VARCHAR(200) DEFAULT NULL,
+  placa VARCHAR(15) NOT NULL,
+  n_tarjeta VARCHAR(20) NOT NULL,
+  n_motor VARCHAR(20) NOT NULL,
+  marca VARCHAR(50) NOT NULL,
+  color VARCHAR(20) NOT NULL,
+  ano_de_compra YEAR NOT NULL,
+  propietario_1_id INT NOT NULL,
+  propietario_2_id INT DEFAULT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_vehi),
+  UNIQUE KEY uq_vehiculos_placa (placa),
+  UNIQUE KEY uq_vehiculos_n_tarjeta (n_tarjeta),
+  UNIQUE KEY uq_vehiculos_n_motor (n_motor),
+  KEY idx_prop1 (propietario_1_id),
+  KEY idx_prop2 (propietario_2_id),
+  CONSTRAINT fk_vehiculos_prop1 FOREIGN KEY (propietario_1_id) REFERENCES personas(id_pers) ON UPDATE CASCADE,
+  CONSTRAINT fk_vehiculos_prop2 FOREIGN KEY (propietario_2_id) REFERENCES personas(id_pers) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers vehiculos
+DROP TRIGGER IF EXISTS trg_vehiculos_insert;
+DROP TRIGGER IF EXISTS trg_vehiculos_update;
+DROP TRIGGER IF EXISTS trg_vehiculos_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_vehiculos_insert
+AFTER INSERT ON vehiculos
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('vehiculos',NEW.id_vehi,'INSERT',@app_user_id,
+    JSON_OBJECT('placa',NEW.placa,'n_tarjeta',NEW.n_tarjeta,'n_motor',NEW.n_motor,'marca',NEW.marca,'propietario_1_id',NEW.propietario_1_id,'propietario_2_id',NEW.propietario_2_id)
+  );
+END$$
+
+CREATE TRIGGER trg_vehiculos_update
+BEFORE UPDATE ON vehiculos
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES ('vehiculos',OLD.id_vehi,'UPDATE',@app_user_id,
+    JSON_OBJECT('placa',OLD.placa,'n_tarjeta',OLD.n_tarjeta,'n_motor',OLD.n_motor,'marca',OLD.marca,'propietario_1_id',OLD.propietario_1_id,'propietario_2_id',OLD.propietario_2_id),
+    JSON_OBJECT('placa',NEW.placa,'n_tarjeta',NEW.n_tarjeta,'n_motor',NEW.n_motor,'marca',NEW.marca,'propietario_1_id',NEW.propietario_1_id,'propietario_2_id',NEW.propietario_2_id)
+  );
+END$$
+
+CREATE TRIGGER trg_vehiculos_delete
+BEFORE DELETE ON vehiculos
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('vehiculos',OLD.id_vehi,'DELETE',@app_user_id,
+    JSON_OBJECT('placa',OLD.placa,'n_tarjeta',OLD.n_tarjeta,'n_motor',OLD.n_motor,'marca',OLD.marca,'propietario_1_id',OLD.propietario_1_id,'propietario_2_id',OLD.propietario_2_id)
+  );
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Conductor - Vehiculo (detalle_conductores -> conductor_vehiculo)
+-- ===================================================
+DROP TABLE IF EXISTS conductor_vehiculo;
+CREATE TABLE conductor_vehiculo (
+  id_conductor INT NOT NULL,
+  id_vehiculo INT NOT NULL,
+  PRIMARY KEY (id_conductor,id_vehiculo),
+  KEY idx_cv_vehiculo (id_vehiculo),
+  CONSTRAINT fk_cv_conductor FOREIGN KEY (id_conductor) REFERENCES conductores(id_conduc) ON DELETE CASCADE,
+  CONSTRAINT fk_cv_vehiculo FOREIGN KEY (id_vehiculo) REFERENCES vehiculos(id_vehi) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers conductor_vehiculo
+DROP TRIGGER IF EXISTS trg_cv_insert;
+DROP TRIGGER IF EXISTS trg_cv_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_cv_insert
+AFTER INSERT ON conductor_vehiculo
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('conductor_vehiculo',0,'INSERT',@app_user_id,JSON_OBJECT('id_conductor',NEW.id_conductor,'id_vehiculo',NEW.id_vehiculo));
+END$$
+
+CREATE TRIGGER trg_cv_delete
+BEFORE DELETE ON conductor_vehiculo
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('conductor_vehiculo',0,'DELETE',@app_user_id,JSON_OBJECT('id_conductor',OLD.id_conductor,'id_vehiculo',OLD.id_vehiculo));
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Empadronamientos (ahora con id_asociacion)
+-- ===================================================
+DROP TABLE IF EXISTS empadronamientos;
+CREATE TABLE empadronamientos (
+  id_empa INT NOT NULL AUTO_INCREMENT,
+  n_empadronamiento INT DEFAULT NULL,
+  id_vehiculo INT DEFAULT NULL,
+  id_asociacion INT DEFAULT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_empa),
+  KEY idx_empa_vehiculo (id_vehiculo),
+  KEY idx_empa_asociacion (id_asociacion),
+  CONSTRAINT fk_empa_vehiculo FOREIGN KEY (id_vehiculo) REFERENCES vehiculos(id_vehi) ON UPDATE CASCADE,
+  CONSTRAINT fk_empa_asociacion FOREIGN KEY (id_asociacion) REFERENCES asociaciones(id_asoci) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers empadronamientos
+DROP TRIGGER IF EXISTS trg_empa_insert;
+DROP TRIGGER IF EXISTS trg_empa_update;
+DROP TRIGGER IF EXISTS trg_empa_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_empa_insert
+AFTER INSERT ON empadronamientos
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('empadronamientos',NEW.id_empa,'INSERT',@app_user_id,JSON_OBJECT('n_empadronamiento',NEW.n_empadronamiento,'id_vehiculo',NEW.id_vehiculo,'id_asociacion',NEW.id_asociacion));
+END$$
+
+CREATE TRIGGER trg_empa_update
+BEFORE UPDATE ON empadronamientos
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES ('empadronamientos',OLD.id_empa,'UPDATE',@app_user_id,
+    JSON_OBJECT('n_empadronamiento',OLD.n_empadronamiento,'id_vehiculo',OLD.id_vehiculo,'id_asociacion',OLD.id_asociacion),
+    JSON_OBJECT('n_empadronamiento',NEW.n_empadronamiento,'id_vehiculo',NEW.id_vehiculo,'id_asociacion',NEW.id_asociacion)
+  );
+END$$
+
+CREATE TRIGGER trg_empa_delete
+BEFORE DELETE ON empadronamientos
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('empadronamientos',OLD.id_empa,'DELETE',@app_user_id,JSON_OBJECT('n_empadronamiento',OLD.n_empadronamiento,'id_vehiculo',OLD.id_vehiculo,'id_asociacion',OLD.id_asociacion));
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- TUC
+-- ===================================================
+DROP TABLE IF EXISTS tuc;
+CREATE TABLE tuc (
+  id_tuc INT NOT NULL AUTO_INCREMENT,
+  n_tuc INT DEFAULT NULL,
+  ano_tuc YEAR NOT NULL,
+  id_empadronamiento INT DEFAULT NULL,
+  fecha_desde DATE NOT NULL,
+  fecha_hasta DATE NOT NULL,
+  estado_vigencia ENUM('No Vencido','Vencido') NOT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_tuc),
+  KEY idx_tuc_empadronamiento (id_empadronamiento),
+  CONSTRAINT fk_tuc_empadronamiento FOREIGN KEY (id_empadronamiento) REFERENCES empadronamientos(id_empa) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers tuc
+DROP TRIGGER IF EXISTS trg_tuc_insert;
+DROP TRIGGER IF EXISTS trg_tuc_update;
+DROP TRIGGER IF EXISTS trg_tuc_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_tuc_insert
+AFTER INSERT ON tuc
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('tuc',NEW.id_tuc,'INSERT',@app_user_id,JSON_OBJECT('n_tuc',NEW.n_tuc,'ano_tuc',NEW.ano_tuc,'id_empadronamiento',NEW.id_empadronamiento));
+END$$
+
+CREATE TRIGGER trg_tuc_update
+BEFORE UPDATE ON tuc
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES ('tuc',OLD.id_tuc,'UPDATE',@app_user_id,
+    JSON_OBJECT('n_tuc',OLD.n_tuc,'ano_tuc',OLD.ano_tuc,'id_empadronamiento',OLD.id_empadronamiento),
+    JSON_OBJECT('n_tuc',NEW.n_tuc,'ano_tuc',NEW.ano_tuc,'id_empadronamiento',NEW.id_empadronamiento)
+  );
+END$$
+
+CREATE TRIGGER trg_tuc_delete
+BEFORE DELETE ON tuc
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('tuc',OLD.id_tuc,'DELETE',@app_user_id,JSON_OBJECT('n_tuc',OLD.n_tuc,'ano_tuc',OLD.ano_tuc,'id_empadronamiento',OLD.id_empadronamiento));
+END$$
+DELIMITER ;
+
+-- ===================================================
+-- Vehiculo_Seguros
+-- ===================================================
+DROP TABLE IF EXISTS vehiculo_seguros;
+CREATE TABLE vehiculo_seguros (
+  id_vehseg INT NOT NULL AUTO_INCREMENT,
+  id_aseguradora INT NOT NULL,
+  id_vehiculo INT NOT NULL,
+  n_poliza VARCHAR(25) DEFAULT NULL,
+  fecha_vigencia_desde DATE DEFAULT NULL,
+  fecha_vigencia_hasta DATE DEFAULT NULL,
+  estado_vencimiento ENUM('No Vencido','Vencido') NOT NULL,
+  estado TINYINT DEFAULT 1,
+  detalle_baja VARCHAR(400) DEFAULT NULL,
+  fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_vehseg),
+  KEY idx_vs_vehiculo (id_vehiculo),
+  KEY idx_vs_aseguradora (id_aseguradora),
+  CONSTRAINT fk_vs_vehiculo FOREIGN KEY (id_vehiculo) REFERENCES vehiculos(id_vehi) ON UPDATE CASCADE,
+  CONSTRAINT fk_vs_aseguradora FOREIGN KEY (id_aseguradora) REFERENCES aseguradoras(id_aseg) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Triggers vehiculo_seguros
+DROP TRIGGER IF EXISTS trg_vs_insert;
+DROP TRIGGER IF EXISTS trg_vs_update;
+DROP TRIGGER IF EXISTS trg_vs_delete;
+
+DELIMITER $$
+CREATE TRIGGER trg_vs_insert
+AFTER INSERT ON vehiculo_seguros
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_despues)
+  VALUES ('vehiculo_seguros',NEW.id_vehseg,'INSERT',@app_user_id,
+    JSON_OBJECT('id_aseguradora',NEW.id_aseguradora,'id_vehiculo',NEW.id_vehiculo,'n_poliza',NEW.n_poliza,'fecha_desde',NEW.fecha_vigencia_desde,'fecha_hasta',NEW.fecha_vigencia_hasta)
+  );
+END$$
+
+CREATE TRIGGER trg_vs_update
+BEFORE UPDATE ON vehiculo_seguros
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes,valores_despues)
+  VALUES ('vehiculo_seguros',OLD.id_vehseg,'UPDATE',@app_user_id,
+    JSON_OBJECT('id_aseguradora',OLD.id_aseguradora,'id_vehiculo',OLD.id_vehiculo,'n_poliza',OLD.n_poliza,'fecha_desde',OLD.fecha_vigencia_desde,'fecha_hasta',OLD.fecha_vigencia_hasta),
+    JSON_OBJECT('id_aseguradora',NEW.id_aseguradora,'id_vehiculo',NEW.id_vehiculo,'n_poliza',NEW.n_poliza,'fecha_desde',NEW.fecha_vigencia_desde,'fecha_hasta',NEW.fecha_vigencia_hasta)
+  );
+END$$
+
+CREATE TRIGGER trg_vs_delete
+BEFORE DELETE ON vehiculo_seguros
+FOR EACH ROW
+BEGIN
+  INSERT INTO auditoria(tabla,id_registro,operacion,usuario,valores_antes)
+  VALUES ('vehiculo_seguros',OLD.id_vehseg,'DELETE',@app_user_id,
+    JSON_OBJECT('id_aseguradora',OLD.id_aseguradora,'id_vehiculo',OLD.id_vehiculo,'n_poliza',OLD.n_poliza,'fecha_desde',OLD.fecha_vigencia_desde,'fecha_hasta',OLD.fecha_vigencia_hasta)
+  );
+END$$
+DELIMITER ;
