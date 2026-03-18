@@ -3,14 +3,11 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
-// IMPORTS DE TUS NUEVOS DTOS ORGANIZADOS
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.BuscarPersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.PersonaRepository;
-import com.example.transporte.vehicular.api_transporte.usuarios.models.entity.Usuario;
-import com.example.transporte.vehicular.api_transporte.usuarios.Repository.UsuarioRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +30,6 @@ import java.util.stream.Collectors;
 public class PersonaService {
 
     private final PersonaRepository personaRepository;
-    private final UsuarioRepository usuarioRepository;
     private final StorageService storageService;
     private final RestTemplate restTemplate;
 
