@@ -1,4 +1,4 @@
-package com.example.transporte.vehicular.api_transporte.usuarios.controllers;
+package com.example.transporte.vehicular.api_transporte.usuarios.auth.security;
 
 import java.util.Collection;
 import java.util.List;

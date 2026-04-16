@@ -17,7 +17,8 @@ import lombok.*;
 @Table(name = "user_sistemas", uniqueConstraints = {
         @UniqueConstraint(columnNames = "dni"),
         @UniqueConstraint(columnNames = "correo"),
-        @UniqueConstraint(columnNames = "usuario")
+        @UniqueConstraint(columnNames = "usuario"),
+        @UniqueConstraint(columnNames = "google_id")
 })
 @Getter
 @Setter
@@ -47,7 +48,7 @@ public class Usuario {
     @Column(length = 50, nullable = false)
     private String usuario;
 
-    @Column(length = 255, nullable = false)
+    @Column(length = 255, nullable = true)
     private String contrasena;
 
     @Enumerated(EnumType.STRING)
@@ -60,15 +61,37 @@ public class Usuario {
     @Column(length = 400)
     private String detalle_baja;
 
-    // Manejo automático de fechas por Hibernate
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fecha_creacion;
 
     @Column(name = "fecha_actualizacion", insertable = false, updatable = false)
     private LocalDateTime fecha_actualizacion;
 
-    // Campos 2FA, todavia no se usara
-    private String two_factor_secret;
-    private Boolean is_two_factor_enabled = false;
-    
+    // ─── OAuth2 ───────────────────────────────────────────────
+    // 'local' → se registró manualmente con usuario/contraseña
+    // 'google' → solo usa Google para iniciar sesión
+    // 'ambos' → tenía cuenta local y luego vinculó Google
+    @Column(length = 10, nullable = false)
+    private String provider = "local";
+
+    // ID único que Google asigna al usuario (claim "sub" del token de Google)
+    @Column(name = "google_id", length = 255)
+    private String googleId;
+
+    // true cuando Google confirma que el correo es válido,
+    // o cuando implementemos verificación por correo en registro manual
+    @Column(name = "email_verificado")
+    private Boolean emailVerificado = false;
+
+    // ─── 2FA ──────────────────────────────────────────────────
+    // Secret TOTP generado con la app (Google Authenticator, etc.)
+    // Solo se rellena cuando el usuario activa el 2FA tipo TOTP
+    @Column(name = "totp_secret", length = 255)
+    private String totpSecret;
+
+    // 'ninguno' → 2FA desactivado
+    // 'totp' → usa app autenticadora (Google Authenticator, Authy…)
+    // 'email' → recibe código por correo
+    @Column(name = "two_factor_method", length = 10)
+    private String twoFactorMethod = "ninguno";
 }

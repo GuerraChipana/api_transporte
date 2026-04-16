@@ -26,7 +26,7 @@ public class UserResponse {
         this.id_user = entity.getId_user();
         this.nombre = entity.getNombre();
         this.dni = entity.getDni();
-        entity.getNombre();
+        
         this.ap_paterno = entity.getAp_paterno();
         this.ap_materno = entity.getAp_materno();
         this.correo = entity.getCorreo();
