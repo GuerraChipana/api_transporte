@@ -1,6 +1,7 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.busqueda;
 
 import java.time.LocalDate;
+import java.time.Year;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Empadronamiento;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
@@ -38,6 +39,8 @@ public class DtoResponseBusquedas {
     @Builder
     public static class TucResu {
         private Long numTuc;
+        private Year anoTuc;
+        private LocalDate fechaVigenciaDesde;
         private String estadoVigencia;
     }
 
@@ -86,6 +89,8 @@ public class DtoResponseBusquedas {
                 // Mapeo de TUC
                 .tuc(tuc != null ? TucResu.builder()
                         .numTuc(tuc.getNumTuc())
+                        .anoTuc(tuc.getAnoTuc())
+                        .fechaVigenciaDesde(tuc.getFecha_desde())
                         .estadoVigencia(tuc.getEstado_vigencia() != null ? tuc.getEstado_vigencia().getDbValue()
                                 : "Desconocido")
                         .build() : null)
