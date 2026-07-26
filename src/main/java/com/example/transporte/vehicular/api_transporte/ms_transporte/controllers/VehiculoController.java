@@ -5,12 +5,6 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.VehiculoService;
 import lombok.RequiredArgsConstructor;
-
-<<<<<<< Updated upstream
-import java.util.List;
-
-=======
->>>>>>> Stashed changes
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
