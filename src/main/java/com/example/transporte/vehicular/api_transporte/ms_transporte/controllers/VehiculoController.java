@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,21 +22,51 @@ public class VehiculoController {
 
     private final VehiculoService vehiculoService;
 
-    // // CREAR VEHÍCULO (Con imagen opcional)
+    // CREAR VEHÍCULO (Con imagen opcional)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<VehiculoResponseDto> crear(
             @ModelAttribute VehiculoDto dto,
-            // Variable para mandar "imagen" opcional
             @RequestParam(value = "imagen", required = false) MultipartFile file) {
         return ResponseEntity.ok(vehiculoService.crearVehiculo(dto, file));
     }
 
-    // 2. LISTAR TODOS
+    // 2. LISTAR TODOS CON PAGINACIÓN
     @GetMapping
-    @PreAuthorize("isAuthenticated()") // Cualquier usuario logueado puede ver la lista
-    public ResponseEntity<List<VehiculoResponseDto>> listar() {
-        return ResponseEntity.ok(vehiculoService.listarVehiculos());
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Page<VehiculoResponseDto>> listar(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.listarVehiculos(pagina, tamano));
+    }
+
+    // 3. LISTAR SOLO VEHÍCULOS ACTIVOS CON PAGINACIÓN
+    @GetMapping("/activos")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Page<VehiculoResponseDto>> listarActivos(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.listarActivosConPaginacion(pagina, tamano));
+    }
+
+    // 4. BUSCAR VEHÍCULOS POR TÉRMINO (placa, marca)
+    @GetMapping("/buscar")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Page<VehiculoResponseDto>> buscar(
+            @RequestParam String termino,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.buscarVehiculos(termino, pagina, tamano));
+    }
+
+    // 5. LISTAR POR ESTADO
+    @GetMapping("/estado/{estado}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Page<VehiculoResponseDto>> listarPorEstado(
+            @PathVariable Integer estado,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.listarPorEstado(estado, pagina, tamano));
     }
 
     // 3. OBTENER POR ID
