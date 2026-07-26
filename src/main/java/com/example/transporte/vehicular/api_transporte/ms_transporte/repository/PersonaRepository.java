@@ -2,11 +2,9 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.repository
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-@Repository
 public interface PersonaRepository extends JpaRepository<Persona, Long> {
 
     Optional<Persona> findByDni(String dni);

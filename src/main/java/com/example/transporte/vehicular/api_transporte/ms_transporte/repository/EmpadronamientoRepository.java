@@ -3,12 +3,9 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.repository
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Empadronamiento;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Vehiculo;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 
-@Repository
 public interface EmpadronamientoRepository extends JpaRepository<Empadronamiento, Long> {
 
     // 1. Buscar empadronamiento activo de un vehículo
