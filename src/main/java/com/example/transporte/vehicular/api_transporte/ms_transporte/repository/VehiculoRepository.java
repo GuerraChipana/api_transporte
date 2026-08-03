@@ -10,61 +10,68 @@ import java.util.Optional;
 
 public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
-       // Buscar por placa (Para el login del vehículo o búsquedas)
        Optional<Vehiculo> findByPlaca(String placa);
 
-       // Verificar si existe la placa (Para validaciones antes de crear/editar)
        boolean existsByPlaca(String placa);
 
-       // Validar duplicados de tarjeta de propiedad
        boolean existsBynTarjeta(String nTarjeta);
 
-       // Validar duplicados de motor
        boolean existsBynMotor(String nMotor);
 
        Optional<Vehiculo> findByPlacaAndEstado(String placa, Integer estado);
 
-       // Si tu estado es Integer (1=Activo, 0=Inactivo)
        long countByEstado(Integer estado);
 
-       // QUERIES OPTIMIZADAS - Cargan solo datos necesarios con JOIN FETCH
+       // --- QUERIES OPTIMIZADAS CON COUNTQUERY ---
 
-       @Query("SELECT v FROM Vehiculo v " +
-                     "JOIN FETCH v.propietario1 p1 " +
-                     "LEFT JOIN FETCH v.propietario2 p2 " +
-                     "WHERE v.estado = 1 " +
-                     "ORDER BY v.idVehi DESC")
+       @Query(
+           value = "SELECT v FROM Vehiculo v " +
+                   "JOIN FETCH v.propietario1 p1 " +
+                   "LEFT JOIN FETCH v.propietario2 p2 " +
+                   "WHERE v.estado = 1",
+           countQuery = "SELECT COUNT(v) FROM Vehiculo v WHERE v.estado = 1"
+       )
        Page<Vehiculo> findAllActivosOptimizado(Pageable pageable);
 
-       @Query("SELECT v FROM Vehiculo v " +
-                     "JOIN FETCH v.propietario1 p1 " +
-                     "LEFT JOIN FETCH v.propietario2 p2 " +
-                     "ORDER BY v.idVehi DESC")
+       @Query(
+           value = "SELECT v FROM Vehiculo v " +
+                   "JOIN FETCH v.propietario1 p1 " +
+                   "LEFT JOIN FETCH v.propietario2 p2",
+           countQuery = "SELECT COUNT(v) FROM Vehiculo v"
+       )
        Page<Vehiculo> findAllOptimizado(Pageable pageable);
 
-       @Query("SELECT v FROM Vehiculo v " +
-                     "JOIN FETCH v.propietario1 p1 " +
-                     "LEFT JOIN FETCH v.propietario2 p2 " +
-                     "WHERE v.idVehi = :id")
+       @Query(
+           value = "SELECT v FROM Vehiculo v " +
+                   "JOIN FETCH v.propietario1 p1 " +
+                   "LEFT JOIN FETCH v.propietario2 p2 " +
+                   "WHERE v.idVehi = :id"
+       )
        Optional<Vehiculo> findByIdOptimizado(@Param("id") Long id);
 
-       @Query("SELECT v FROM Vehiculo v " +
-                     "JOIN FETCH v.propietario1 p1 " +
-                     "LEFT JOIN FETCH v.propietario2 p2 " +
-                     "WHERE v.placa = :placa")
+       @Query(
+           value = "SELECT v FROM Vehiculo v " +
+                   "JOIN FETCH v.propietario1 p1 " +
+                   "LEFT JOIN FETCH v.propietario2 p2 " +
+                   "WHERE v.placa = :placa"
+       )
        Optional<Vehiculo> findByPlacaOptimizado(@Param("placa") String placa);
 
-       @Query("SELECT v FROM Vehiculo v " +
-                     "JOIN FETCH v.propietario1 p1 " +
-                     "LEFT JOIN FETCH v.propietario2 p2 " +
-                     "WHERE v.placa LIKE %:term% OR v.marca LIKE %:term% " +
-                     "ORDER BY v.idVehi DESC")
+       @Query(
+           value = "SELECT v FROM Vehiculo v " +
+                   "JOIN FETCH v.propietario1 p1 " +
+                   "LEFT JOIN FETCH v.propietario2 p2 " +
+                   "WHERE v.placa LIKE %:term% OR v.marca LIKE %:term%",
+           countQuery = "SELECT COUNT(v) FROM Vehiculo v WHERE v.placa LIKE %:term% OR v.marca LIKE %:term%"
+       )
        Page<Vehiculo> buscarPorTermino(@Param("term") String term, Pageable pageable);
 
-       @Query("SELECT v FROM Vehiculo v " +
-                     "JOIN FETCH v.propietario1 p1 " +
-                     "LEFT JOIN FETCH v.propietario2 p2 " +
-                     "WHERE v.estado = :estado " +
-                     "ORDER BY v.idVehi DESC")
+       @Query(
+           value = "SELECT v FROM Vehiculo v " +
+                   "JOIN FETCH v.propietario1 p1 " +
+                   "LEFT JOIN FETCH v.propietario2 p2 " +
+                   "WHERE v.estado = :estado",
+           countQuery = "SELECT COUNT(v) FROM Vehiculo v WHERE v.estado = :estado"
+       )
        Page<Vehiculo> findByEstadoOptimizado(@Param("estado") Integer estado, Pageable pageable);
 }
