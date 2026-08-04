@@ -2,7 +2,13 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.repository
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Empadronamiento;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Vehiculo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -14,16 +20,34 @@ public interface EmpadronamientoRepository extends JpaRepository<Empadronamiento
     // 2. Listar todos los empadronamientos de una asociación
     List<Empadronamiento> findByAsociacion_IdAsoci(Long idAsoci);
 
-    // 3. Validar si existe (devuelve true/false) - Rápido, pero poca info
+    // 3. Validar si existe (devuelve true/false)
     boolean existsBynumEmpadronamientoAndEstado(Long numEmpadronamiento, Integer estado);
 
-    // 3.1. [NUEVO] Buscar QUIÉN tiene el número (devuelve el objeto) - Para el
-    // mensaje de error detallado
+    // 3.1. Buscar QUIÉN tiene el número
     Optional<Empadronamiento> findBynumEmpadronamientoAndEstado(Long numEmpadronamiento, Integer estado);
 
     // 4. Validar si el vehículo ya tiene un empadronamiento activo
     boolean existsByVehiculoAndEstado(Vehiculo vehiculo, Integer estado);
 
-    // Si tu estado es Integer (1=Activo, 0=Inactivo)
     long countByEstado(Integer estado);
+
+    // --- QUERIES OPTIMIZADAS CON @EntityGraph ---
+    // Trae el Empadronamiento, su Vehículo y la Asociación en 1 sola consulta
+
+    @EntityGraph(attributePaths = {"vehiculo", "asociacion"})
+    @Query("SELECT e FROM Empadronamiento e")
+    Page<Empadronamiento> findAllOptimizado(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"vehiculo", "asociacion"})
+    @Query("SELECT e FROM Empadronamiento e WHERE e.estado = 1")
+    Page<Empadronamiento> findAllActivosOptimizado(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"vehiculo", "asociacion"})
+    @Query("SELECT e FROM Empadronamiento e WHERE e.estado = :estado")
+    Page<Empadronamiento> findByEstadoOptimizado(@Param("estado") Integer estado, Pageable pageable);
+
+    // Búsqueda por Nro de Padrón, Placa del Vehículo o Nombre de Asociación
+    @EntityGraph(attributePaths = {"vehiculo", "asociacion"})
+    @Query("SELECT e FROM Empadronamiento e WHERE CAST(e.numEmpadronamiento AS string) LIKE %:term% OR e.vehiculo.placa LIKE %:term% OR e.asociacion.nombre LIKE %:term%")
+    Page<Empadronamiento> buscarPorTermino(@Param("term") String term, Pageable pageable);
 }

@@ -3,6 +3,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.tuc.DtoTucRequest;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.tuc.DtoTucResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Empadronamiento;
@@ -10,11 +11,13 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.enti
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.EmpadronamientoRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.TucRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Year;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -23,24 +26,56 @@ public class TucService {
     private final TucRepository tucRepo;
     private final EmpadronamientoRepository empaRepo;
 
+    // --- MÉTODOS PAGINADOS NUEVOS ---
+
+    @Transactional
+    public PaginaResponse<DtoTucResponse> listarPaginado(int pagina, int tamano) {
+        Page<DtoTucResponse> page = tucRepo.findAllOptimizado(
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
+        ).map(DtoTucResponse::fromEntity);
+        return new PaginaResponse<>(page);
+    }
+
+    @Transactional
+    public PaginaResponse<DtoTucResponse> listarActivosPaginado(int pagina, int tamano) {
+        Page<DtoTucResponse> page = tucRepo.findAllActivosOptimizado(
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
+        ).map(DtoTucResponse::fromEntity);
+        return new PaginaResponse<>(page);
+    }
+
+    @Transactional
+    public PaginaResponse<DtoTucResponse> buscarPaginado(String termino, int pagina, int tamano) {
+        Page<DtoTucResponse> page = tucRepo.buscarPorTermino(
+                termino,
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
+        ).map(DtoTucResponse::fromEntity);
+        return new PaginaResponse<>(page);
+    }
+
+    @Transactional
+    public PaginaResponse<DtoTucResponse> listarPorEstadoPaginado(Integer estado, int pagina, int tamano) {
+        Page<DtoTucResponse> page = tucRepo.findByEstadoOptimizado(
+                estado,
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
+        ).map(DtoTucResponse::fromEntity);
+        return new PaginaResponse<>(page);
+    }
+
+    // --- MÉTODOS ORIGINALES MANTENIDOS ---
+
     @Transactional
     public DtoTucResponse crearTuc(DtoTucRequest dto) {
-        // A. Validar que no exista (Número + Año)
         validarUnicidadTuc(dto.getNumTuc(), dto.getAnoTuc());
-
-        // B. Validar y obtener Empadronamiento Activo
         Empadronamiento empa = validarYObtenerEmpadronamiento(dto.getIdEmpa());
 
-        // C. Crear Entidad
         Tuc tuc = new Tuc();
         tuc.setNumTuc(dto.getNumTuc());
         tuc.setAnoTuc(dto.getAnoTuc());
         tuc.setEmpadronamiento(empa);
         tuc.setFecha_desde(dto.getFecha_desde());
-
         tuc.setFecha_hasta(dto.getFecha_desde().plusYears(1));
 
-        // Nota: 'estado_vigencia' se calcula solo por el @PrePersist de la entidad
         return DtoTucResponse.fromEntity(tucRepo.save(tuc));
     }
 
@@ -49,25 +84,20 @@ public class TucService {
         Tuc tucActual = tucRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("TUC no encontrado con ID: " + id));
 
-        // A. VALIDAR CAMBIO DE NÚMERO O AÑO
         boolean cambioNumero = !tucActual.getNumTuc().equals(dto.getNumTuc());
         boolean cambioAnio = !tucActual.getAnoTuc().equals(dto.getAnoTuc());
 
         if (cambioNumero || cambioAnio) {
-            // Solo validamos unicidad si los datos críticos cambiaron
             validarUnicidadTuc(dto.getNumTuc(), dto.getAnoTuc());
             tucActual.setNumTuc(dto.getNumTuc());
             tucActual.setAnoTuc(dto.getAnoTuc());
         }
 
-        // B. VALIDAR CAMBIO DE FECHAS
         if (dto.getFecha_desde() != null && !dto.getFecha_desde().equals(tucActual.getFecha_desde())) {
             tucActual.setFecha_desde(dto.getFecha_desde());
             tucActual.setFecha_hasta(dto.getFecha_desde().plusYears(1));
-            // @PreUpdate en la entidad actualizará el estado de vigencia
         }
 
-        // C. VALIDAR CAMBIO DE EMPADRONAMIENTO
         if (dto.getIdEmpa() != null && !dto.getIdEmpa().equals(tucActual.getEmpadronamiento().getIdEmpa())) {
             Empadronamiento nuevoEmpa = validarYObtenerEmpadronamiento(dto.getIdEmpa());
             tucActual.setEmpadronamiento(nuevoEmpa);
@@ -76,12 +106,7 @@ public class TucService {
         return DtoTucResponse.fromEntity(tucRepo.save(tucActual));
     }
 
-    public List<DtoTucResponse> listar() {
-        return tucRepo.findAll().stream()
-                .map(DtoTucResponse::fromEntity)
-                .toList();
-    }
-
+    @Transactional
     public DtoTucResponse obtenerPorId(Long id) {
         return tucRepo.findById(id)
                 .map(DtoTucResponse::fromEntity)
@@ -104,16 +129,12 @@ public class TucService {
         return DtoTucResponse.fromEntity(tucRepo.save(tuc));
     }
 
-    // Valida si la combinación Número + Año ya existe.
-
     private void validarUnicidadTuc(Long numTuc, Year anoTuc) {
         if (tucRepo.existsByNumTucAndAnoTuc(numTuc, anoTuc)) {
-            throw new NegocioException("El TUC N° " + numTuc +
-                    " y Año " + anoTuc + " ya se encuentra activos.");
+            throw new NegocioException("El TUC N° " + numTuc + " y Año " + anoTuc + " ya se encuentra activo.");
         }
     }
 
-    // Busca el empadronamiento y valida que no esté dado de baja.
     private Empadronamiento validarYObtenerEmpadronamiento(Long idEmpa) {
         Empadronamiento empa = empaRepo.findById(idEmpa)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado"));

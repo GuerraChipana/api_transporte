@@ -1,6 +1,7 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.controllers;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.tuc.DtoTucRequest;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.tuc.DtoTucResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.TucService;
@@ -10,8 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/tucs")
 @RequiredArgsConstructor
@@ -19,28 +18,56 @@ public class TucController {
 
     private final TucService tucServi;
 
-    // 1. LISTAR TODOS
+    // --- ENDPOINTS DE PAGINACIÓN ---
+
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<DtoTucResponse>> listar() {
-        return ResponseEntity.ok(tucServi.listar());
+    public ResponseEntity<PaginaResponse<DtoTucResponse>> listar(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(tucServi.listarPaginado(pagina, tamano));
     }
 
-    // 2. OBTENER POR ID
+    @GetMapping("/activos")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<DtoTucResponse>> listarActivos(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(tucServi.listarActivosPaginado(pagina, tamano));
+    }
+
+    @GetMapping("/buscar")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<DtoTucResponse>> buscar(
+            @RequestParam String termino,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(tucServi.buscarPaginado(termino, pagina, tamano));
+    }
+
+    @GetMapping("/estado/{estado}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<DtoTucResponse>> listarPorEstado(
+            @PathVariable Integer estado,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(tucServi.listarPorEstadoPaginado(estado, pagina, tamano));
+    }
+
+    // --- ENDPOINTS CLÁSICOS ---
+
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<DtoTucResponse> obtenerPorId(@PathVariable Long id) {
         return ResponseEntity.ok(tucServi.obtenerPorId(id));
     }
 
-    // 3. CREAR TUC
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoTucResponse> crear(@RequestBody DtoTucRequest dto) {
         return new ResponseEntity<>(tucServi.crearTuc(dto), HttpStatus.CREATED);
     }
 
-    // 4. ACTUALIZAR TUC
     @PatchMapping("/{id}")
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoTucResponse> actualizar(
@@ -49,7 +76,6 @@ public class TucController {
         return ResponseEntity.ok(tucServi.actualizarTuc(id, dto));
     }
 
-    // 5. CAMBIAR ESTADO (Baja lógica)
     @PatchMapping("/{id}/estado")
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoTucResponse> cambiarEstado(

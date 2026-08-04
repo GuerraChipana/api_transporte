@@ -1,19 +1,12 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.controllers;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResquest;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.VehiculoSeguroService;
@@ -26,11 +19,43 @@ public class VehiculoSeguroController {
 
     private final VehiculoSeguroService vehiculoSeguroService;
 
+    // --- ENDPOINTS PAGINADOS ---
+
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<DtoVehiSeguResponse>> listar() {
-        return ResponseEntity.ok(vehiculoSeguroService.listar());
+    public ResponseEntity<PaginaResponse<DtoVehiSeguResponse>> listar(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoSeguroService.listarSegurosPaginados(pagina, tamano));
     }
+
+    @GetMapping("/activos")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<DtoVehiSeguResponse>> listarActivos(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoSeguroService.listarActivosPaginados(pagina, tamano));
+    }
+
+    @GetMapping("/buscar")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<DtoVehiSeguResponse>> buscar(
+            @RequestParam String termino,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoSeguroService.buscarSegurosPaginados(termino, pagina, tamano));
+    }
+
+    @GetMapping("/estado/{estado}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<DtoVehiSeguResponse>> listarPorEstado(
+            @PathVariable Integer estado,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoSeguroService.listarPorEstadoPaginados(estado, pagina, tamano));
+    }
+
+    // --- ENDPOINTS CLÁSICOS ---
 
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
