@@ -1,6 +1,5 @@
 package com.example.transporte.vehicular.api_transporte.config.audit;
 
-import com.example.transporte.vehicular.api_transporte.usuarios.controllers.UserDetailsImpl;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.aspectj.lang.annotation.Aspect;
@@ -9,6 +8,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 // import org.springframework.transaction.annotation.Transactional;
+
+import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
 
 @Aspect
 @Component

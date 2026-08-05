@@ -3,6 +3,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Persona;
@@ -10,12 +11,14 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.enti
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.PersonaRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Year;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -117,24 +120,53 @@ public class VehiculoService {
         return VehiculoResponseDto.fromEntity(vehiculoGuardado);
     }
 
-    // --- 2. LISTAR TODOS LOS VEHÍCULOS ---
-    public List<VehiculoResponseDto> listarVehiculos() {
-        // 1. Buscamos todos en la BD
-        List<Vehiculo> vehiculos = vehiculoRepository.findAll();
-        // 2. Convertimos cada Vehiculo a VehiculoResponseDto usando el mapper que
-        // creamos
-        return vehiculos.stream()
-                .map(VehiculoResponseDto::fromEntity)
-                .toList(); // En versiones viejas de Java usa: .collect(Collectors.toList());
+    // --- 2. LISTAR TODOS LOS VEHÍCULOS (CON PAGINACIÓN) ---
+    @Transactional
+    public PaginaResponse<VehiculoResponseDto> listarVehiculos(int pagina, int tamano) {
+        Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.findAllOptimizado(
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
+                .map(VehiculoResponseDto::fromEntity);
+
+        // Envolvemos el resultado en tu clase limpia
+        return new PaginaResponse<>(paginaVehiculos);
     }
 
-    // --- 3. OBTENER VEHÍCULO POR ID ---
-    public VehiculoResponseDto obtenerPorId(Long id) {
+    // --- LISTAR SOLO ACTIVOS (CON PAGINACIÓN) ---
+    @Transactional
+    public PaginaResponse<VehiculoResponseDto> listarActivosConPaginacion(int pagina, int tamano) {
+        Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.findAllActivosOptimizado(
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
+                .map(VehiculoResponseDto::fromEntity);
+
+        return new PaginaResponse<>(paginaVehiculos);
+    }
+
+    // --- BUSCAR POR TÉRMINO ---
+    @Transactional
+    public PaginaResponse<VehiculoResponseDto> buscarVehiculos(String termino, int pagina, int tamano) {
+        Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.buscarPorTermino(
+                termino,
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
+                .map(VehiculoResponseDto::fromEntity);
+
+        return new PaginaResponse<>(paginaVehiculos);
+    }
+
+    // --- LISTAR POR ESTADO ---
+    @Transactional
+    public PaginaResponse<VehiculoResponseDto> listarPorEstado(Integer estado, int pagina, int tamano) {
+        Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.findByEstadoOptimizado(
+                estado,
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
+                .map(VehiculoResponseDto::fromEntity);
+
+        return new PaginaResponse<>(paginaVehiculos);
+    }
+  public VehiculoResponseDto obtenerPorId(Long id) {
         return vehiculoRepository.findById(id)
                 .map(VehiculoResponseDto::fromEntity) // Si existe, lo convierte a DTO
                 .orElseThrow(() -> new RecursoNoEncontradoException("Vehículo no encontrado con ID: " + id));
     }
-
     // --- 4. ACTUALIZAR VEHÍCULO ---
     @Transactional
     public VehiculoResponseDto actualizarVehiculo(Long id, VehiculoDto dto, MultipartFile nuevaImagen) {

@@ -1,4 +1,4 @@
-package com.example.transporte.vehicular.api_transporte.usuarios.auth.controllers;
+package com.example.transporte.vehicular.api_transporte.auth.dto;
 
 import lombok.Getter;
 import lombok.Setter;

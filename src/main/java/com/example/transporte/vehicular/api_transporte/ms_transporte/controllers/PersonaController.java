@@ -5,7 +5,8 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.PersonaService;
-import com.example.transporte.vehicular.api_transporte.usuarios.controllers.UserDetailsImpl;
+import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

@@ -1,28 +1,52 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.repository;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Vehiculo;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
-@Repository
 public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
 
-    // Buscar por placa (Para el login del vehículo o búsquedas)
-    Optional<Vehiculo> findByPlaca(String placa);
+       Optional<Vehiculo> findByPlaca(String placa);
 
-    // Verificar si existe la placa (Para validaciones antes de crear/editar)
-    boolean existsByPlaca(String placa);
+       boolean existsByPlaca(String placa);
 
-    // Validar duplicados de tarjeta de propiedad
-    boolean existsBynTarjeta(String nTarjeta);
+       boolean existsBynTarjeta(String nTarjeta);
 
-    // Validar duplicados de motor
-    boolean existsBynMotor(String nMotor);
+       boolean existsBynMotor(String nMotor);
 
-    Optional<Vehiculo> findByPlacaAndEstado(String placa, Integer estado);
+       Optional<Vehiculo> findByPlacaAndEstado(String placa, Integer estado);
 
-    // Si tu estado es Integer (1=Activo, 0=Inactivo)
-    long countByEstado(Integer estado);
+       long countByEstado(Integer estado);
+
+       // --- QUERIES OPTIMIZADAS CON @EntityGraph ---
+       // Esto le dice a Hibernate que haga el JOIN automáticamente sin escribir el SQL a mano
+
+       @EntityGraph(attributePaths = {"propietario1", "propietario2"})
+       @Query("SELECT v FROM Vehiculo v WHERE v.estado = 1")
+       Page<Vehiculo> findAllActivosOptimizado(Pageable pageable);
+
+       @EntityGraph(attributePaths = {"propietario1", "propietario2"})
+       @Query("SELECT v FROM Vehiculo v")
+       Page<Vehiculo> findAllOptimizado(Pageable pageable);
+
+       @EntityGraph(attributePaths = {"propietario1", "propietario2"})
+       @Query("SELECT v FROM Vehiculo v WHERE v.idVehi = :id")
+       Optional<Vehiculo> findByIdOptimizado(@Param("id") Long id);
+
+       @EntityGraph(attributePaths = {"propietario1", "propietario2"})
+       @Query("SELECT v FROM Vehiculo v WHERE v.placa = :placa")
+       Optional<Vehiculo> findByPlacaOptimizado(@Param("placa") String placa);
+
+       @EntityGraph(attributePaths = {"propietario1", "propietario2"})
+       @Query("SELECT v FROM Vehiculo v WHERE v.placa LIKE %:term% OR v.marca LIKE %:term%")
+       Page<Vehiculo> buscarPorTermino(@Param("term") String term, Pageable pageable);
+
+       @EntityGraph(attributePaths = {"propietario1", "propietario2"})
+       @Query("SELECT v FROM Vehiculo v WHERE v.estado = :estado")
+       Page<Vehiculo> findByEstadoOptimizado(@Param("estado") Integer estado, Pageable pageable);
 }

@@ -1,13 +1,11 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.controllers;
 
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.VehiculoService;
 import lombok.RequiredArgsConstructor;
-
-import java.util.List;
-
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,31 +19,61 @@ public class VehiculoController {
 
     private final VehiculoService vehiculoService;
 
-    // // CREAR VEHÍCULO (Con imagen opcional)
+    // CREAR VEHÍCULO (Con imagen opcional)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<VehiculoResponseDto> crear(
             @ModelAttribute VehiculoDto dto,
-            // Variable para mandar "imagen" opcional
             @RequestParam(value = "imagen", required = false) MultipartFile file) {
         return ResponseEntity.ok(vehiculoService.crearVehiculo(dto, file));
     }
 
-    // 2. LISTAR TODOS
+    // 2. LISTAR TODOS CON PAGINACIÓN
     @GetMapping
-    @PreAuthorize("isAuthenticated()") // Cualquier usuario logueado puede ver la lista
-    public ResponseEntity<List<VehiculoResponseDto>> listar() {
-        return ResponseEntity.ok(vehiculoService.listarVehiculos());
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<VehiculoResponseDto>> listar(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.listarVehiculos(pagina, tamano));
     }
 
-    // 3. OBTENER POR ID
+    // 3. LISTAR SOLO VEHÍCULOS ACTIVOS CON PAGINACIÓN
+    @GetMapping("/activos")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<VehiculoResponseDto>> listarActivos(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.listarActivosConPaginacion(pagina, tamano));
+    }
+
+    // 4. BUSCAR VEHÍCULOS POR TÉRMINO (placa, marca)
+    @GetMapping("/buscar")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<VehiculoResponseDto>> buscar(
+            @RequestParam String termino,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.buscarVehiculos(termino, pagina, tamano));
+    }
+
+    // 5. LISTAR POR ESTADO
+    @GetMapping("/estado/{estado}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PaginaResponse<VehiculoResponseDto>> listarPorEstado(
+            @PathVariable Integer estado,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "50") int tamano) {
+        return ResponseEntity.ok(vehiculoService.listarPorEstado(estado, pagina, tamano));
+    }
+
+    // 6. OBTENER POR ID
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()") // Cualquier usuario logueado puede ver el detalle
     public ResponseEntity<VehiculoResponseDto> obtenerPorId(@PathVariable Long id) {
         return ResponseEntity.ok(vehiculoService.obtenerPorId(id));
     }
 
-    // 4. ACTUALIZAR VEHÍCULO
+    // 7. ACTUALIZAR VEHÍCULO
     @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<VehiculoResponseDto> actualizar(
@@ -56,7 +84,7 @@ public class VehiculoController {
         return ResponseEntity.ok(vehiculoService.actualizarVehiculo(id, dto, file));
     }
 
-    // 5. CAMBIO DE ESTADO
+    // 8. CAMBIO DE ESTADO
     @PatchMapping("/{id}/estado")
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<VehiculoResponseDto> cambiarEstado(@PathVariable Long id, @RequestBody DTOCambioEstado dto) {
