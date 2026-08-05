@@ -47,8 +47,19 @@ public class Usuario {
     @Column(length = 50, nullable = false)
     private String usuario;
 
-    @Column(length = 255, nullable = false)
+ // 1. Quítale el "nullable = false" si lo tenía, porque los de Google no tendrán clave
+    @Column(length = 255)
     private String contrasena;
+
+    // 2. Agrega los nuevos campos para Google
+    @Column(name = "foto_url", length = 500)
+    private String fotoUrl;
+
+    @Column(name = "proveedor_auth", length = 10)
+    private String proveedorAuth = "LOCAL";
+
+    @Column(name = "google_id", length = 255, unique = true)
+    private String googleId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

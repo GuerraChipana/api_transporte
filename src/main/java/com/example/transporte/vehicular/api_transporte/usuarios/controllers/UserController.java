@@ -6,6 +6,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeCredentialRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeStatusRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserCreateRequest;

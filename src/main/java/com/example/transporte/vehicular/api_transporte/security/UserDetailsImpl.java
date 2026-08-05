@@ -1,4 +1,4 @@
-package com.example.transporte.vehicular.api_transporte.usuarios.controllers;
+package com.example.transporte.vehicular.api_transporte.security;
 
 import java.util.Collection;
 import java.util.List;
@@ -41,6 +41,10 @@ public class UserDetailsImpl implements UserDetails {
     @Override
     public String getPassword() {
         return user.getContrasena();
+    }
+
+    public String getFotoUrl() {
+        return user.getFotoUrl();
     }
 
     @Override

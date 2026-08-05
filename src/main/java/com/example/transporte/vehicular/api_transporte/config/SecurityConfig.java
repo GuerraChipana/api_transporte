@@ -14,7 +14,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import com.example.transporte.vehicular.api_transporte.usuarios.auth.security.AuthTokenFilter;
+import com.example.transporte.vehicular.api_transporte.security.jwt.AuthTokenFilter;
+
 import java.util.List;
 
 @Configuration

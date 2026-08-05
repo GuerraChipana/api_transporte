@@ -34,3 +34,15 @@ build/
 
 # Environment variables
 .env.properties
+
+# Maven
+/target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Entornos locales
+.env
+.env.properties
+database.db

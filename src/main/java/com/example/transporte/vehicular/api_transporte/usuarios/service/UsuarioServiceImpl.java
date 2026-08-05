@@ -1,16 +1,11 @@
 package com.example.transporte.vehicular.api_transporte.usuarios.service;
 
 import org.springframework.http.HttpStatus;
-// 1. IMPORTAR ESTOS PAQUETES DE SECURITY
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.usuarios.Repository.UsuarioRepository;
-import com.example.transporte.vehicular.api_transporte.usuarios.controllers.UserDetailsImpl;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeCredentialRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeStatusRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserCreateRequest;
@@ -21,19 +16,15 @@ import com.example.transporte.vehicular.api_transporte.usuarios.models.entity.Us
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
-// 2. AGREGAR LA INTERFAZ UserDetailsService AQUI
-public class UsuarioServiceImpl implements UsuarioService, UserDetailsService {
+public class UsuarioServiceImpl implements UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
-
-    // --- TUS MÉTODOS EXISTENTES (Crear, Listar, etc.) SE QUEDAN IGUAL ---
 
     @Override
     public UserResponse crearUsuario(UserCreateRequest request) {
@@ -46,6 +37,7 @@ public class UsuarioServiceImpl implements UsuarioService, UserDetailsService {
         if (usuarioRepository.existsByCorreo(request.getCorreo())) {
             throw new NegocioException("El correo electrónico ya existe", HttpStatus.CONFLICT);
         }
+        
         Usuario usuario = new Usuario();
         usuario.setNombre(request.getNombre());
         usuario.setAp_paterno(request.getApPaterno());
@@ -55,13 +47,12 @@ public class UsuarioServiceImpl implements UsuarioService, UserDetailsService {
         usuario.setUsuario(request.getUsuario());
         usuario.setContrasena(passwordEncoder.encode(request.getContrasena()));
         usuario.setRol(RolUsuario.valueOf(request.getRol()));
-        usuario.setEstado(1); // Asumo que se crea activo por defecto
+        usuario.setEstado(1); 
 
         usuarioRepository.save(usuario);
         return new UserResponse(usuario);
     }
 
-    // --- NUEVO MÉTODO PARA ACTUALIZAR USUARIO ---
     @Override
     public UserResponse actualizarUsuario(Long id, UserUpdateRequest request) {
         Usuario usuario = usuarioRepository.findById(id)
@@ -158,19 +149,4 @@ public class UsuarioServiceImpl implements UsuarioService, UserDetailsService {
         usuarioRepository.save(usuario);
         return new UserResponse(usuario);
     }
-
-    // 3. AGREGAR ESTE MÉTODO OBLIGATORIO DE UserDetailsService
-    // Este es el método que Spring Security llama cuando alguien intenta loguearse
-    @Override
-    public UserDetails loadUserByUsername(String usernameOrEmail) throws UsernameNotFoundException {
-        // 1. Intentamos buscar por CORREO (Para el Login)
-        Usuario usuario = usuarioRepository.findByCorreo(usernameOrEmail)
-                // 2. Si no existe, intentamos buscar por USUARIO (Para el Token JWT)
-                .or(() -> usuarioRepository.findByUsuario(usernameOrEmail))
-                // 3. Si no existe en ninguno, lanzamos error
-                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con: " + usernameOrEmail));
-
-        return new UserDetailsImpl(usuario);
-    }
-
 }

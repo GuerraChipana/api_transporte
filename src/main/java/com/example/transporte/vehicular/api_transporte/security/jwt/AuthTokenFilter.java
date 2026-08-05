@@ -1,4 +1,4 @@
-package com.example.transporte.vehicular.api_transporte.usuarios.auth.security;
+package com.example.transporte.vehicular.api_transporte.security.jwt;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -11,7 +11,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.example.transporte.vehicular.api_transporte.usuarios.service.UsuarioServiceImpl;
+// 🔥 1. IMPORTAMOS LA NUEVA CLASE DE SEGURIDAD EN LUGAR DEL SERVICIO DE USUARIOS
+import com.example.transporte.vehicular.api_transporte.security.UserDetailsServiceImpl;
 
 import java.io.IOException;
 
@@ -21,7 +22,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     private JwtUtils jwtUtils;
 
     @Autowired
-    private UsuarioServiceImpl userDetailsService; // Debes tener esta clase implementada
+    private UserDetailsServiceImpl userDetailsService; 
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -31,6 +32,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
             if (jwt != null && jwtUtils.validateJwtToken(jwt)) {
                 String username = jwtUtils.getUserNameFromJwtToken(jwt);
 
+                // 🔥 3. AHORA ESTO LLAMA A TU NUEVA CLASE LIMPIA
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());

@@ -1,10 +1,10 @@
-package com.example.transporte.vehicular.api_transporte.usuarios.auth.security;
+package com.example.transporte.vehicular.api_transporte.security.jwt;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
-import com.example.transporte.vehicular.api_transporte.usuarios.controllers.UserDetailsImpl;
+import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -43,6 +43,7 @@ public class JwtUtils {
                 .claim("rol", userPrincipal.getRolNombre())
                 .claim("nombre", userPrincipal.getNombre())
                 .claim("apellidos", userPrincipal.getApPaterno() + " " + userPrincipal.getApMaterno())
+                .claim("foto", userPrincipal.getFotoUrl())
                 // 5. TIEMPOS
                 .setIssuedAt(new Date())
                 .setExpiration(new Date((new Date()).getTime() + jwtExpirationMs))
