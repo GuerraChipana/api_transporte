@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
+import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
 import com.example.transporte.vehicular.api_transporte.usuarios.Repository.UsuarioRepository;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeCredentialRequest;
 import com.example.transporte.vehicular.api_transporte.usuarios.models.dtos.UserChangeStatusRequest;
