@@ -10,6 +10,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.enti
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Tuc;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.EmpadronamientoRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.TucRepository;
+import com.example.transporte.vehicular.api_transporte.config.util.EstadoHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,7 +37,7 @@ public class TucService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoTucResponse> listarActivosPaginado(int pagina, int tamano) {
         Page<DtoTucResponse> page = tucRepo.findAllActivosOptimizado(
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
@@ -44,7 +45,7 @@ public class TucService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoTucResponse> buscarPaginado(String termino, int pagina, int tamano) {
         Page<DtoTucResponse> page = tucRepo.buscarPorTermino(
                 termino,
@@ -53,7 +54,7 @@ public class TucService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoTucResponse> listarPorEstadoPaginado(Integer estado, int pagina, int tamano) {
         Page<DtoTucResponse> page = tucRepo.findByEstadoOptimizado(
                 estado,
@@ -106,7 +107,7 @@ public class TucService {
         return DtoTucResponse.fromEntity(tucRepo.save(tucActual));
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public DtoTucResponse obtenerPorId(Long id) {
         return tucRepo.findById(id)
                 .map(DtoTucResponse::fromEntity)

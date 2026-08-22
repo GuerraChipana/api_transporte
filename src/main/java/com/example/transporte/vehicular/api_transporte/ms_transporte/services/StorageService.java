@@ -2,6 +2,8 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import org.apache.commons.net.ftp.FTP;
 import org.apache.commons.net.ftp.FTPClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,6 +16,8 @@ import java.util.UUID;
 
 @Service
 public class StorageService {
+
+    private static final Logger log = LoggerFactory.getLogger(StorageService.class);
 
     @Value("${ftp.server}")
     private String server;
@@ -30,29 +34,20 @@ public class StorageService {
     @Value("${ftp.base-url}")
     private String baseUrl;
 
-    // --- LÓGICA DE CONEXIÓN ---
+    // --- LOGICA DE CONEXION ---
 
     private FTPClient conectarFTP() throws IOException {
-        // Usamos FTPClient clásico para evitar problemas de certificados con cPanel
         FTPClient ftpClient = new FTPClient();
-        
-        // Agregar timeouts (10 segundos) para evitar que la conexión se quede colgada
         ftpClient.setConnectTimeout(10000);
         ftpClient.setDataTimeout(10000);
-
-        // Conectar y loguear
         ftpClient.connect(server, port);
         boolean login = ftpClient.login(user, pass);
-
         if (!login) {
             ftpClient.disconnect();
-            throw new IOException("No se pudo iniciar sesión en el servidor FTP. Verifica usuario y contraseña.");
+            throw new IOException("No se pudo iniciar sesion en el servidor FTP. Verifica usuario y contrasena.");
         }
-
-        // Modo pasivo es OBLIGATORIO en cPanel
         ftpClient.enterLocalPassiveMode();
         ftpClient.setFileType(FTP.BINARY_FILE_TYPE);
-
         return ftpClient;
     }
 
@@ -62,23 +57,17 @@ public class StorageService {
         try {
             ftpClient = conectarFTP();
             verificarCrearDirectorio(ftpClient, subCarpeta);
-
             String extension = ".jpg";
             String nombreFinal = (nombrePersonalizado != null && !nombrePersonalizado.isEmpty())
                     ? nombrePersonalizado + extension
                     : UUID.randomUUID().toString() + extension;
-
-            // Al verificarCrearDirectorio, ya nos quedamos dentro de la subcarpeta
-            // Por lo tanto, solo pasamos el nombreFinal, no la ruta completa
             try (InputStream inputStream = file.getInputStream()) {
                 boolean done = ftpClient.storeFile(nombreFinal, inputStream);
                 if (!done) {
-                    throw new IOException("El servidor FTP rechazó el archivo (posible problema de permisos).");
+                    throw new IOException("El servidor FTP rechazo el archivo (posible problema de permisos).");
                 }
             }
-
             return baseUrl + "/" + subCarpeta + "/" + nombreFinal;
-
         } catch (IOException e) {
             throw new RuntimeException("Error subiendo archivo FTP: " + e.getMessage(), e);
         } finally {
@@ -93,21 +82,16 @@ public class StorageService {
             String base64Limpio = limpiarBase64(base64String);
             String extension = obtenerExtensionDesdeBase64Header(base64String);
             byte[] imageBytes = Base64.getDecoder().decode(base64Limpio);
-
             ftpClient = conectarFTP();
             verificarCrearDirectorio(ftpClient, subCarpeta);
-
             String nombreFinal = nombreArchivo + extension;
-
             try (InputStream inputStream = new ByteArrayInputStream(imageBytes)) {
                 boolean done = ftpClient.storeFile(nombreFinal, inputStream);
                 if (!done) {
-                    throw new IOException("El servidor FTP rechazó el archivo Base64.");
+                    throw new IOException("El servidor FTP rechazo el archivo Base64.");
                 }
             }
-
             return baseUrl + "/" + subCarpeta + "/" + nombreFinal;
-
         } catch (IOException e) {
             throw new RuntimeException("Error subiendo Base64 FTP: " + e.getMessage(), e);
         } finally {
@@ -120,21 +104,15 @@ public class StorageService {
         FTPClient ftpClient = null;
         try {
             ftpClient = conectarFTP();
-            
-            // Navegamos a la carpeta primero
             boolean dirExiste = ftpClient.changeWorkingDirectory(subCarpeta);
             if (!dirExiste) {
-                 throw new IOException("La carpeta origen no existe: " + subCarpeta);
+                throw new IOException("La carpeta origen no existe: " + subCarpeta);
             }
-
             boolean renombrado = ftpClient.rename(nombreViejo, nombreNuevo);
-
             if (!renombrado) {
                 throw new IOException("No se pudo renombrar el archivo. Verifique que exista: " + nombreViejo);
             }
-
             return baseUrl + "/" + subCarpeta + "/" + nombreNuevo;
-
         } catch (IOException e) {
             throw new RuntimeException("Error renombrando archivo FTP: " + e.getMessage(), e);
         } finally {
@@ -148,10 +126,10 @@ public class StorageService {
         try {
             ftpClient = conectarFTP();
             boolean dirExiste = ftpClient.changeWorkingDirectory(subCarpeta);
-            if(dirExiste){
+            if (dirExiste) {
                 boolean deleted = ftpClient.deleteFile(nombreArchivo);
                 if (!deleted) {
-                    System.out.println("Advertencia: No se pudo eliminar (o no existía) el archivo: " + nombreArchivo);
+                    log.warn("No se pudo eliminar (o no existia) el archivo FTP: {}/{}", subCarpeta, nombreArchivo);
                 }
             }
         } catch (IOException e) {
@@ -164,19 +142,15 @@ public class StorageService {
     // --- UTILITARIOS ---
 
     private void verificarCrearDirectorio(FTPClient ftpClient, String ruta) throws IOException {
-        // Intenta entrar a la ruta
         boolean dirExiste = ftpClient.changeWorkingDirectory(ruta);
         if (!dirExiste) {
-            // Si no existe, la crea
             boolean creado = ftpClient.makeDirectory(ruta);
             if (creado) {
-                // Entra a la ruta recién creada
                 ftpClient.changeWorkingDirectory(ruta);
             } else {
                 throw new IOException("No se pudo crear el directorio: " + ruta + " (Verifica permisos en cPanel)");
             }
         }
-        // IMPORTANTE: Ya no volvemos a "/", nos quedamos dentro de la carpeta para subir el archivo directamente.
     }
 
     private void desconectar(FTPClient ftpClient) {
@@ -185,7 +159,7 @@ public class StorageService {
                 ftpClient.logout();
                 ftpClient.disconnect();
             } catch (IOException ex) {
-                // Ignorar
+                // Ignorar errores al desconectar
             }
         }
     }
@@ -197,9 +171,14 @@ public class StorageService {
         return base64;
     }
 
+    /**
+     * Obtiene la extension correcta segun el tipo MIME del encabezado base64.
+     * FIX: Antes, PNG y GIF se guardaban con extension .jpg (bug que corrompía archivos).
+     */
     private String obtenerExtensionDesdeBase64Header(String base64) {
-        if (base64.startsWith("data:image/png")) return ".jpg";
-        if (base64.startsWith("data:image/gif")) return ".jpg";
+        if (base64.startsWith("data:image/png")) return ".png";
+        if (base64.startsWith("data:image/gif")) return ".gif";
+        if (base64.startsWith("data:image/webp")) return ".webp";
         return ".jpg";
     }
 

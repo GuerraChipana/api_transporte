@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,7 +37,7 @@ public class AseguradoraController {
     // 3. CREAR ASEGURADORA
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<DtoAseguradaResponse> crear(@RequestBody DtoAseguradora dto) {
+    public ResponseEntity<DtoAseguradaResponse> crear(@Valid @RequestBody DtoAseguradora dto) {
         return new ResponseEntity<>(aseguradoraService.crearAseg(dto), HttpStatus.CREATED);
     }
 
@@ -45,7 +46,7 @@ public class AseguradoraController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoAseguradaResponse> actualizar(
             @PathVariable Long id,
-            @RequestBody DtoAseguradora dto) {
+            @Valid @RequestBody DtoAseguradora dto) {
         return ResponseEntity.ok(aseguradoraService.actualizarAseg(id, dto));
     }
 
@@ -55,7 +56,8 @@ public class AseguradoraController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoAseguradaResponse> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody DTOCambioEstado dto) {
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(aseguradoraService.cambiarEstado(id, dto));
     }
 }
+

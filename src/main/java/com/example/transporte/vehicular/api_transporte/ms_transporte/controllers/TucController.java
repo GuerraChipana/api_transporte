@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -64,7 +65,7 @@ public class TucController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<DtoTucResponse> crear(@RequestBody DtoTucRequest dto) {
+    public ResponseEntity<DtoTucResponse> crear(@Valid @RequestBody DtoTucRequest dto) {
         return new ResponseEntity<>(tucServi.crearTuc(dto), HttpStatus.CREATED);
     }
 
@@ -72,7 +73,7 @@ public class TucController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoTucResponse> actualizar(
             @PathVariable Long id,
-            @RequestBody DtoTucRequest dto) {
+            @Valid @RequestBody DtoTucRequest dto) {
         return ResponseEntity.ok(tucServi.actualizarTuc(id, dto));
     }
 
@@ -80,7 +81,7 @@ public class TucController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoTucResponse> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody DTOCambioEstado dto) {
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(tucServi.cambiarEstado(id, dto));
     }
 }

@@ -19,10 +19,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Year;
+import com.example.transporte.vehicular.api_transporte.config.util.EstadoHelper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 @RequiredArgsConstructor
 public class VehiculoService {
+
+    private static final Logger log = LoggerFactory.getLogger(VehiculoService.class);
 
     private final VehiculoRepository vehiculoRepository;
     private final PersonaRepository personaRepository;
@@ -162,7 +167,8 @@ public class VehiculoService {
 
         return new PaginaResponse<>(paginaVehiculos);
     }
-  public VehiculoResponseDto obtenerPorId(Long id) {
+    @Transactional(readOnly = true)
+    public VehiculoResponseDto obtenerPorId(Long id) {
         return vehiculoRepository.findById(id)
                 .map(VehiculoResponseDto::fromEntity) // Si existe, lo convierte a DTO
                 .orElseThrow(() -> new RecursoNoEncontradoException("Vehículo no encontrado con ID: " + id));
@@ -223,7 +229,7 @@ public class VehiculoService {
 
             } catch (Exception e) {
                 // Logueamos error pero no detenemos la transacción (opcional)
-                System.err.println("Advertencia: No se pudo renombrar la imagen en FTP: " + e.getMessage());
+                log.warn("Advertencia: No se pudo renombrar la imagen en FTP: {}", e.getMessage());
             }
         }
 
@@ -298,3 +304,5 @@ public class VehiculoService {
         return VehiculoResponseDto.fromEntity(vehiculoRepository.save(vehiculo));
     }
 }
+
+

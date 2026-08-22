@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
@@ -42,7 +43,7 @@ public class UserController {
     // 3. CREAR: Solo Superadmin
     @PostMapping
     @PreAuthorize("hasRole('superadministrador')")
-    public ResponseEntity<UserResponse> create(@RequestBody UserCreateRequest dto) {
+    public ResponseEntity<UserResponse> create(@Valid @RequestBody UserCreateRequest dto) {
         UserResponse nuevo = usuarioService.crearUsuario(dto);
         return new ResponseEntity<>(nuevo, HttpStatus.CREATED);
     }
@@ -73,7 +74,7 @@ public class UserController {
     @PreAuthorize("hasAnyRole('superadministrador')")
     public ResponseEntity<UserResponse> update(
             @PathVariable Long id,
-            @RequestBody UserUpdateRequest dto) {
+            @Valid @RequestBody UserUpdateRequest dto) {
         UserResponse actualizado = usuarioService.actualizarUsuario(id, dto);
         return ResponseEntity.ok(actualizado);
     }

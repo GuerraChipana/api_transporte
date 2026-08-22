@@ -26,6 +26,7 @@ public class ConductorService {
     private final VehiculoRepository vehiculoRepo;
 
     // --- 1. LISTAR ---
+    @Transactional(readOnly = true)
     public List<DtoConductorResponse> listar() {
         return conductorRepo.findAll().stream()
                 .map(DtoConductorResponse::fromEntity)
@@ -33,6 +34,7 @@ public class ConductorService {
     }
 
     // --- 2. OBTENER POR ID ---
+    @Transactional(readOnly = true)
     public DtoConductorResponse obtenerPorId(Long id) {
         return conductorRepo.findById(id)
                 .map(DtoConductorResponse::fromEntity)

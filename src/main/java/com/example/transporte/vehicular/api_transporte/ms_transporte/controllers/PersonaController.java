@@ -37,10 +37,10 @@ public class PersonaController {
     // 2. CREAR PERSONA
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<PersonaResponseDto> crear(@RequestBody PersonaDto dto) {
+    public ResponseEntity<PersonaResponseDto> crear(@RequestBody @jakarta.validation.Valid PersonaDto dto) {
         return new ResponseEntity<>(personaService.crearPersona(dto), HttpStatus.CREATED);
     }
-
+    
     // 3. LISTAR TODAS
     @GetMapping
     @PreAuthorize("isAuthenticated()")

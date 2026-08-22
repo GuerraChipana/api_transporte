@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,7 +37,7 @@ public class ConductorController {
     // 3. CREAR (Crea conductor y asigna vehículos si se envían)
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<DtoConductorResponse> crear(@RequestBody DtoConductorRequest dto) {
+    public ResponseEntity<DtoConductorResponse> crear(@Valid @RequestBody DtoConductorRequest dto) {
         return new ResponseEntity<>(conductorService.crear(dto), HttpStatus.CREATED);
     }
 
@@ -45,7 +46,7 @@ public class ConductorController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoConductorResponse> actualizar(
             @PathVariable Long id,
-            @RequestBody DtoConductorRequest dto) {
+            @Valid @RequestBody DtoConductorRequest dto) {
         return ResponseEntity.ok(conductorService.actualizar(id, dto));
     }
 
@@ -54,7 +55,8 @@ public class ConductorController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoConductorResponse> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody DTOCambioEstado dto) {
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(conductorService.cambiarEstado(id, dto));
     }
 }
+

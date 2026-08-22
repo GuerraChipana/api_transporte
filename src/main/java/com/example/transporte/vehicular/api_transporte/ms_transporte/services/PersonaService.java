@@ -24,10 +24,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 @RequiredArgsConstructor
 public class PersonaService {
+
+    private static final Logger log = LoggerFactory.getLogger(PersonaService.class);
 
     private final PersonaRepository personaRepository;
     private final StorageService storageService;
@@ -41,12 +45,6 @@ public class PersonaService {
 
     @Value("${reniec.dniUser}")
     private String dniUser;
-
-    // --- 1. CONSULTAR RENIEC ---
-    // Asegúrate de tener estos imports en la parte superior:
-    // import org.springframework.http.HttpEntity;
-    // import org.springframework.http.HttpHeaders;
-    // import org.springframework.http.HttpMethod;
 
     // --- 1. CONSULTAR RENIEC ---
     public Map<String, Object> consultarPersona(BuscarPersonaDto dto, Long idUserAuth) {
@@ -65,7 +63,7 @@ public class PersonaService {
 
             // LOG TEMPORAL: Esto te ayudará a ver en consola qué responde Node.js/Ngrok
             // realmente
-            System.out.println("Respuesta cruda del proxy: " + response.getBody());
+            log.debug("Respuesta cruda del proxy RENIEC: {}", response.getBody());
 
             ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(response.getBody());
@@ -91,10 +89,11 @@ public class PersonaService {
 
             return resultado;
 
+        } catch (NegocioException e) {
+            throw e;
         } catch (Exception e) {
-            if (e instanceof NegocioException)
-                throw (NegocioException) e;
-            throw new NegocioException("Error en comunicación con RENIEC (Proxy): " + e.getMessage());
+            log.error("Error en comunicacion con RENIEC (Proxy): {}", e.getMessage(), e);
+            throw new NegocioException("Error en comunicacion con RENIEC. Verifique la conexion.");
         }
     }
 
@@ -180,6 +179,7 @@ public class PersonaService {
     }
 
     // --- 4. LISTAR PERSONAS ---
+    @Transactional(readOnly = true)
     public List<PersonaResponseDto> listarPersonas() {
         return personaRepository.findAll().stream()
                 .map(PersonaResponseDto::fromEntity) // Convertimos cada Entidad a DTO
@@ -187,6 +187,7 @@ public class PersonaService {
     }
 
     // --- 5. BUSCAR POR ID ---
+    @Transactional(readOnly = true)
     public PersonaResponseDto obtenerPersonaPorId(Long id) {
         Persona persona = personaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada con ID: " + id));

@@ -33,7 +33,7 @@ public class EmpadronamientoService {
 
     // --- MÉTODOS DE PAGINACIÓN LIMPIA ---
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> listarPaginado(int pagina, int tamano) {
         Page<DtoEmpadronamientoResponse> page = empaRepo.findAllOptimizado(
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa"))
@@ -41,7 +41,7 @@ public class EmpadronamientoService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> listarActivosPaginado(int pagina, int tamano) {
         Page<DtoEmpadronamientoResponse> page = empaRepo.findAllActivosOptimizado(
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa"))
@@ -49,7 +49,7 @@ public class EmpadronamientoService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> buscarPaginado(String termino, int pagina, int tamano) {
         Page<DtoEmpadronamientoResponse> page = empaRepo.buscarPorTermino(
                 termino,
@@ -58,7 +58,7 @@ public class EmpadronamientoService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> listarPorEstadoPaginado(Integer estado, int pagina, int tamano) {
         Page<DtoEmpadronamientoResponse> page = empaRepo.findByEstadoOptimizado(
                 estado,
@@ -107,7 +107,7 @@ public class EmpadronamientoService {
         return DtoEmpadronamientoResponse.fromEntity(empaRepo.save(empaActual));
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public DtoEmpadronamientoResponse obtenerPorId(Long id) {
         return empaRepo.findById(id)
                 .map(DtoEmpadronamientoResponse::fromEntity)

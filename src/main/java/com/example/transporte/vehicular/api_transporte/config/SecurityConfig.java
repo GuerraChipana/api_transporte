@@ -1,4 +1,4 @@
-package com.example.transporte.vehicular.api_transporte.config;
+    package com.example.transporte.vehicular.api_transporte.config;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value; 
@@ -14,7 +14,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.example.transporte.vehicular.api_transporte.security.UserDetailsServiceImpl;
 import com.example.transporte.vehicular.api_transporte.security.jwt.AuthTokenFilter;
+import com.example.transporte.vehicular.api_transporte.security.jwt.JwtUtils;
 
 import java.util.List;
 
@@ -27,9 +29,12 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins}")
     private List<String> allowedOrigins;
 
+    private final JwtUtils jwtUtils;
+    private final UserDetailsServiceImpl userDetailsService;
+
     @Bean
     public AuthTokenFilter authenticationJwtTokenFilter() {
-        return new AuthTokenFilter();
+        return new AuthTokenFilter(jwtUtils, userDetailsService);
     }
 
     @Bean

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,7 +34,7 @@ public class AsociacionController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<DtoAsociacionResponse> crear(@RequestBody DtoAsociacion dto) {
+    public ResponseEntity<DtoAsociacionResponse> crear(@Valid @RequestBody DtoAsociacion dto) {
         return new ResponseEntity<>(asociacionService.crearAsoci(dto), HttpStatus.CREATED);
     }
 
@@ -41,7 +42,7 @@ public class AsociacionController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoAsociacionResponse> actualizar(
             @PathVariable Long id,
-            @RequestBody DtoAsociacion dto) {
+            @Valid @RequestBody DtoAsociacion dto) {
         return ResponseEntity.ok(asociacionService.actualizarAsoci(id, dto));
     }
 
@@ -49,7 +50,8 @@ public class AsociacionController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoAsociacionResponse> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody DTOCambioEstado dto) {
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(asociacionService.cambiarEstado(id, dto));
     }
 }
+

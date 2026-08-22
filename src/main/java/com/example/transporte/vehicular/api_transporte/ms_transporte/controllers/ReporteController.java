@@ -23,9 +23,8 @@ public class ReporteController {
     // --- 1. ENDPOINT PARA EL DASHBOARD ---
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/dashboard")
-    public ResponseEntity<ApiResponse<DashboardResumenDto>> obtenerDatosDashboard() {
-        DashboardResumenDto data = reporteService.obtenerResumenDashboard();
-        return ResponseEntity.ok(new ApiResponse<>(true, data));
+    public ResponseEntity<DashboardResumenDto> obtenerDatosDashboard() {
+        return ResponseEntity.ok(reporteService.obtenerResumenDashboard());
     }
 
     // --- 2. ENDPOINTS PARA DESCARGAR EXCEL ---

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -64,7 +65,7 @@ public class EmpadronamientoController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<DtoEmpadronamientoResponse> crear(@RequestBody DtoEmpadronamientoRequest dto) {
+    public ResponseEntity<DtoEmpadronamientoResponse> crear(@Valid @RequestBody DtoEmpadronamientoRequest dto) {
         return new ResponseEntity<>(empadronamientoService.crearEmpad(dto), HttpStatus.CREATED);
     }
 
@@ -72,7 +73,7 @@ public class EmpadronamientoController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoEmpadronamientoResponse> actualizar(
             @PathVariable Long id,
-            @RequestBody DtoEmpadronamientoRequest dto) {
+            @Valid @RequestBody DtoEmpadronamientoRequest dto) {
         return ResponseEntity.ok(empadronamientoService.actualizarEmpad(id, dto));
     }
 
@@ -80,7 +81,7 @@ public class EmpadronamientoController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoEmpadronamientoResponse> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody DTOCambioEstado dto) {
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(empadronamientoService.cambiarEstado(id, dto));
     }
 }

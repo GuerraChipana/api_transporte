@@ -32,7 +32,7 @@ public class VehiculoSeguroService {
 
     // --- MÉTODOS DE PAGINACIÓN LIMPIA ---
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> listarSegurosPaginados(int pagina, int tamano) {
         Page<DtoVehiSeguResponse> page = vSeguroRepo.findAllOptimizado(
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg"))
@@ -40,7 +40,7 @@ public class VehiculoSeguroService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> listarActivosPaginados(int pagina, int tamano) {
         Page<DtoVehiSeguResponse> page = vSeguroRepo.findAllActivosOptimizado(
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg"))
@@ -48,7 +48,7 @@ public class VehiculoSeguroService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> buscarSegurosPaginados(String termino, int pagina, int tamano) {
         Page<DtoVehiSeguResponse> page = vSeguroRepo.buscarPorTermino(
                 termino,
@@ -57,7 +57,7 @@ public class VehiculoSeguroService {
         return new PaginaResponse<>(page);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> listarPorEstadoPaginados(Integer estado, int pagina, int tamano) {
         Page<DtoVehiSeguResponse> page = vSeguroRepo.findByEstadoOptimizado(
                 estado,
@@ -131,7 +131,7 @@ public class VehiculoSeguroService {
         return DtoVehiSeguResponse.fromEntity(vSeguroRepo.save(seguroActual));
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public DtoVehiSeguResponse obtenerPorId(Long id) {
         return vSeguroRepo.findById(id)
                 .map(DtoVehiSeguResponse::fromEntity)
