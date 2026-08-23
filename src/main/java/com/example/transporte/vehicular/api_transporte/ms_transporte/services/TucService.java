@@ -10,7 +10,6 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.enti
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Tuc;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.EmpadronamientoRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.TucRepository;
-import com.example.transporte.vehicular.api_transporte.config.util.EstadoHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

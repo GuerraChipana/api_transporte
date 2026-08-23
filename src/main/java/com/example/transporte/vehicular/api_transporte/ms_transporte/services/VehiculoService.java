@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Year;
-import com.example.transporte.vehicular.api_transporte.config.util.EstadoHelper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

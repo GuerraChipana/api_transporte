@@ -1,6 +1,4 @@
 package com.example.transporte.vehicular.api_transporte.ms_transporte.controllers;
-
-import com.example.transporte.vehicular.api_transporte.config.response.ApiResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.reportes.DashboardResumenDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.ReporteService;
 import lombok.RequiredArgsConstructor;
