@@ -31,6 +31,12 @@ public class AuditoriaAspect {
 
         // 2. Validamos que haya alguien logueado y no sea anónimo
         if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            // 2.1 Verificamos si la transacción actual es de solo lectura
+            if (org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+                // Si es de solo lectura (como en dashboard), omitimos establecer el @app_user_id
+                // ya que no habrá modificaciones a los datos y así evitamos el error.
+                return;
+            }
             try {
                 // 3. Extraemos el ID del usuario (clase UserDetailsImpl)
                 UserDetailsImpl userDetails = (UserDetailsImpl) auth.getPrincipal();
