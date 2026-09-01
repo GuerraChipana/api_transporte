@@ -28,6 +28,7 @@ public class PersonaDto {
     @Pattern(regexp = "9\\d{8}", message = "El teléfono debe iniciar con 9 y tener 9 dígitos")
     private String telefono;
 
+    //ubigeo = direccion ( no limitar caracteres)
     private String ubigeo;
 
     @Email(message = "El correo debe tener un formato válido")
