@@ -103,8 +103,8 @@ public class PersonaService {
         if (personaRepository.existsByDni(dto.getDni())) {
             throw new NegocioException("Ya existe una persona con el DNI " + dto.getDni());
         }
-        if (dto.getCorreo() != null && !dto.getCorreo().isEmpty()
-                && personaRepository.existsByCorreo(dto.getCorreo())) {
+        if (dto.getCorreo() != null && !dto.getCorreo().trim().isEmpty()
+                && personaRepository.existsByCorreo(dto.getCorreo().trim())) {
             throw new NegocioException("El correo ya está registrado.");
         }
 
