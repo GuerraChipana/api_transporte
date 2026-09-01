@@ -8,7 +8,7 @@ import lombok.Data;
 
 @Data
 public class PersonaDto {
-    
+
     @NotBlank(message = "El DNI es obligatorio")
     @Pattern(regexp = "\\d{8}", message = "El DNI debe tener exactamente 8 dígitos numéricos")
     private String dni;
@@ -28,7 +28,6 @@ public class PersonaDto {
     @Pattern(regexp = "9\\d{8}", message = "El teléfono debe iniciar con 9 y tener 9 dígitos")
     private String telefono;
 
-    @Size(max = 6, message = "El ubigeo debe tener máximo 6 caracteres")
     private String ubigeo;
 
     @Email(message = "El correo debe tener un formato válido")
@@ -37,7 +36,7 @@ public class PersonaDto {
 
     @Size(max = 255, message = "El domicilio no puede exceder los 255 caracteres")
     private String domicilio;
-    
+
     // Este campo recibe el string gigante en Base64 desde el Frontend
-    private String fotoBase64; 
+    private String fotoBase64;
 }
