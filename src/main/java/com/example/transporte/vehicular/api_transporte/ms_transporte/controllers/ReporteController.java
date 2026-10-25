@@ -76,6 +76,13 @@ public class ReporteController {
         return construirRespuestaExcel(excelContent, "Reporte_TUCs.xlsx");
     }
 
+    @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
+    @GetMapping("/excel/vehiculos-seguros")
+    public ResponseEntity<byte[]> exportarVehiculosSegurosExcel() {
+        byte[] excelContent = reporteService.generarExcelVehiculosSeguros();
+        return construirRespuestaExcel(excelContent, "Reporte_Vehiculos_Seguros.xlsx");
+    }
+
     // --- 3. MÉTODO DE AYUDA PARA LAS CABECERAS HTTP ---
     // Esto evita que repitas el mismo código de configuración en cada endpoint
     private ResponseEntity<byte[]> construirRespuestaExcel(byte[] contenido, String nombreArchivo) {

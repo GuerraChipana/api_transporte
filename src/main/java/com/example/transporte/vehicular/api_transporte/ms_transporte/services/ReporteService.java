@@ -7,6 +7,8 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.empadronamiento.DtoEmpadronamientoResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.reportes.*;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResponse;
+import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoSeguroRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.tuc.DtoTucResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.*;
@@ -30,6 +32,7 @@ public class ReporteService {
     private final PersonaRepository personaRepository;
     private final EmpadronamientoRepository empadronamientoRepository;
     private final AseguradoraRepository aseguradoraRepository;
+    private final VehiculoSeguroRepository vehiculoSeguroRepository;
 
     // --- A. ENDPOINT PARA EL DASHBOARD ---
     @Transactional(readOnly = true)
@@ -42,6 +45,7 @@ public class ReporteService {
                 .totalPersonasActiv(personaRepository.countByEstado(1))
                 .totalAseguradorasActiv(aseguradoraRepository.countByEstado(1))
                 .totalEmpadronamientosActiv(empadronamientoRepository.countByEstado(1))
+                .totalVehiculosSegurosActiv(vehiculoSeguroRepository.countByEstado(1))
                 .build();
     }
 
@@ -112,5 +116,13 @@ public class ReporteService {
                 tucRepository.findAll(),
                 e -> TucExcelDto.fromResponseDto(DtoTucResponse.fromEntity(e)),
                 TucExcelDto.class, "TUCs Registrados");
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generarExcelVehiculosSeguros() {
+        return generarExcel(
+                vehiculoSeguroRepository.findAll(),
+                e -> VehiSeguroExcelDto.fromResponseDto(DtoVehiSeguResponse.fromEntity(e)),
+                VehiSeguroExcelDto.class, "Vehiculos Seguros Registrados");
     }
 }

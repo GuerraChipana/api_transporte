@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.UUID;
 
@@ -39,7 +40,7 @@ public class StorageService {
     private FTPClient conectarFTP() throws IOException {
         FTPClient ftpClient = new FTPClient();
         ftpClient.setConnectTimeout(10000);
-        ftpClient.setDataTimeout(10000);
+        ftpClient.setDataTimeout(Duration.ofMillis(10000));
         ftpClient.connect(server, port);
         boolean login = ftpClient.login(user, pass);
         if (!login) {

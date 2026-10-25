@@ -17,5 +17,6 @@ public class DashboardResumenDto {
     private Long totalTucsActiv;
     private Long totalPersonasActiv;
     private Long totalEmpadronamientosActiv;
+    private Long totalVehiculosSegurosActiv;
 
 }

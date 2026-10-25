@@ -57,7 +57,7 @@ public class ConductorExcelDto {
 
         public static ConductorExcelDto fromResponseDto(DtoConductorResponse c) {
                 String placas = c.getVehiculosAsignados() != null ? c.getVehiculosAsignados().stream()
-                                .map(DtoConductorResponse.VehiculoResumen::getPlaca)
+                                .map(v -> v.getPlaca())
                                 .collect(Collectors.joining(", ")) : "Ninguno";
 
                 return ConductorExcelDto.builder()
