@@ -25,8 +25,13 @@ public interface TucRepository extends JpaRepository<Tuc, Long> {
     boolean existsByNumTucAndAnoTuc(Long numTuc, Year anoTuc);
     boolean existsByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
     long countByEstado(Integer estado);
+
     @Query("SELECT COUNT(t) FROM Tuc t WHERE t.estado = :estado AND t.fecha_hasta BETWEEN :desde AND :hasta")
     long contarPorVencer(@Param("estado") Integer estado, @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    @Query("SELECT COUNT(t) FROM Tuc t WHERE t.estado = :estado AND t.fecha_hasta < :hoy")
+    long contarVencidos(@Param("estado") Integer estado, @Param("hoy") LocalDate hoy);
+
     Optional<Tuc> findByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
 
     @EntityGraph(attributePaths = {"empadronamiento", "empadronamiento.vehiculo"})
