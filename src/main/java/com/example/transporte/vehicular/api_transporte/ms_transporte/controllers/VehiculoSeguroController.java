@@ -10,6 +10,8 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResquest;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.VehiculoSeguroService;
+
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -73,7 +75,7 @@ public class VehiculoSeguroController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoVehiSeguResponse> actualizar(
             @PathVariable Long id,
-            @RequestBody DtoVehiSeguResquest dto) {
+            @Valid @RequestBody DtoVehiSeguResquest dto) {
         return ResponseEntity.ok(vehiculoSeguroService.actualizarVehiSeguro(id, dto));
     }
 
@@ -81,7 +83,7 @@ public class VehiculoSeguroController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<DtoVehiSeguResponse> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody DTOCambioEstado dto) {
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(vehiculoSeguroService.cambiarEstado(id, dto));
     }
 }

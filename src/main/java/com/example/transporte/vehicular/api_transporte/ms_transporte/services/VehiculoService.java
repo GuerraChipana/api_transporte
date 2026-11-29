@@ -2,6 +2,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
+import com.example.transporte.vehicular.api_transporte.config.util.PaginacionUtil;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoDto;
@@ -125,8 +126,9 @@ public class VehiculoService {
     }
 
     // --- 2. LISTAR TODOS LOS VEHÍCULOS (CON PAGINACIÓN) ---
-    @Transactional
+    @Transactional (readOnly = true)
     public PaginaResponse<VehiculoResponseDto> listarVehiculos(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.findAllOptimizado(
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
                 .map(VehiculoResponseDto::fromEntity);
@@ -136,8 +138,9 @@ public class VehiculoService {
     }
 
     // --- LISTAR SOLO ACTIVOS (CON PAGINACIÓN) ---
-    @Transactional
+    @Transactional (readOnly = true)
     public PaginaResponse<VehiculoResponseDto> listarActivosConPaginacion(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.findAllActivosOptimizado(
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
                 .map(VehiculoResponseDto::fromEntity);
@@ -146,8 +149,9 @@ public class VehiculoService {
     }
 
     // --- BUSCAR POR TÉRMINO ---
-    @Transactional
+    @Transactional (readOnly = true)    
     public PaginaResponse<VehiculoResponseDto> buscarVehiculos(String termino, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.buscarPorTermino(
                 termino,
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
@@ -157,8 +161,9 @@ public class VehiculoService {
     }
 
     // --- LISTAR POR ESTADO ---
-    @Transactional
+    @Transactional (readOnly = true)
     public PaginaResponse<VehiculoResponseDto> listarPorEstado(Integer estado, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<VehiculoResponseDto> paginaVehiculos = vehiculoRepository.findByEstadoOptimizado(
                 estado,
                 PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idVehi")))
@@ -166,12 +171,14 @@ public class VehiculoService {
 
         return new PaginaResponse<>(paginaVehiculos);
     }
+
     @Transactional(readOnly = true)
     public VehiculoResponseDto obtenerPorId(Long id) {
         return vehiculoRepository.findById(id)
                 .map(VehiculoResponseDto::fromEntity) // Si existe, lo convierte a DTO
                 .orElseThrow(() -> new RecursoNoEncontradoException("Vehículo no encontrado con ID: " + id));
     }
+
     // --- 4. ACTUALIZAR VEHÍCULO ---
     @Transactional
     public VehiculoResponseDto actualizarVehiculo(Long id, VehiculoDto dto, MultipartFile nuevaImagen) {
@@ -303,5 +310,3 @@ public class VehiculoService {
         return VehiculoResponseDto.fromEntity(vehiculoRepository.save(vehiculo));
     }
 }
-
-

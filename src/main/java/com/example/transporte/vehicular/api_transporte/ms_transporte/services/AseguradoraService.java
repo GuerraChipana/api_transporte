@@ -45,6 +45,7 @@ public class AseguradoraService {
         return DtoAseguradaResponse.fromEntity(actualizadaAseg);
     }
 
+    @Transactional
     public List<DtoAseguradaResponse> listar() {
         return aseguRepo.findAll()
                 .stream()
@@ -52,6 +53,7 @@ public class AseguradoraService {
                 .toList();
     }
 
+    @Transactional 
     public DtoAseguradaResponse obtenerPorId(Long id) {
         return aseguRepo.findById(id)
                 .map(DtoAseguradaResponse::fromEntity)

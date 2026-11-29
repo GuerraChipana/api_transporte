@@ -54,7 +54,7 @@ public class UserController {
     @PreAuthorize("isAuthenticated()")
     public UserResponse cambiarCredenciales(
             @AuthenticationPrincipal UserDetailsImpl userAuth,
-            @RequestBody UserChangeCredentialRequest request) {
+            @Valid @RequestBody UserChangeCredentialRequest request) {
         Long id = userAuth.getId();
         return usuarioService.cambiarCredenciales(id, request);
     }
@@ -64,18 +64,18 @@ public class UserController {
     @PreAuthorize("hasAnyRole('superadministrador')")
     public ResponseEntity<UserResponse> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody UserChangeStatusRequest dto) {
+            @Valid @RequestBody UserChangeStatusRequest dto) {
         UserResponse actualizado = usuarioService.cambiarEstado(id, dto);
         return ResponseEntity.ok(actualizado);
     }
 
-    // 6. ACTUALIZAR GENERAL: Solo Superadmin y Admin
+    // 6. ACTUALIZAR GENERAL: Solo Superadmin
     @PatchMapping("/{id}")
-    @PreAuthorize("hasAnyRole('superadministrador')")
+    @PreAuthorize("hasRole('superadministrador')")
     public ResponseEntity<UserResponse> update(
             @PathVariable Long id,
             @Valid @RequestBody UserUpdateRequest dto) {
         UserResponse actualizado = usuarioService.actualizarUsuario(id, dto);
         return ResponseEntity.ok(actualizado);
     }
-}   
+}

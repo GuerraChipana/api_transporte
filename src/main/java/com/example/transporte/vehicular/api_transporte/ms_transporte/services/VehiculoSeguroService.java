@@ -2,6 +2,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
+import com.example.transporte.vehicular.api_transporte.config.util.PaginacionUtil;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResponse;
@@ -34,35 +35,39 @@ public class VehiculoSeguroService {
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> listarSegurosPaginados(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoVehiSeguResponse> page = vSeguroRepo.findAllOptimizado(
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg"))
-        ).map(DtoVehiSeguResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg")))
+                .map(DtoVehiSeguResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> listarActivosPaginados(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoVehiSeguResponse> page = vSeguroRepo.findAllActivosOptimizado(
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg"))
-        ).map(DtoVehiSeguResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg")))
+                .map(DtoVehiSeguResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> buscarSegurosPaginados(String termino, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoVehiSeguResponse> page = vSeguroRepo.buscarPorTermino(
                 termino,
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg"))
-        ).map(DtoVehiSeguResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg")))
+                .map(DtoVehiSeguResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoVehiSeguResponse> listarPorEstadoPaginados(Integer estado, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoVehiSeguResponse> page = vSeguroRepo.findByEstadoOptimizado(
                 estado,
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg"))
-        ).map(DtoVehiSeguResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "id_vehseg")))
+                .map(DtoVehiSeguResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
@@ -80,8 +85,10 @@ public class VehiculoSeguroService {
         Aseguradora aseguradora = aseguradoraRepo.findById(dto.getIdAseguradora())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Aseguradora no encontrada"));
 
-        if (vehiculo.getEstado() == 0) throw new NegocioException("El vehículo está inactivo.");
-        if (aseguradora.getEstado() == 0) throw new NegocioException("La aseguradora está inactiva.");
+        if (vehiculo.getEstado() == 0)
+            throw new NegocioException("El vehículo está inactivo.");
+        if (aseguradora.getEstado() == 0)
+            throw new NegocioException("La aseguradora está inactiva.");
 
         VehiculoSeguro seguro = new VehiculoSeguro();
         seguro.setVehiculo(vehiculo);
@@ -103,7 +110,8 @@ public class VehiculoSeguroService {
         if (dto.getNumPoliza() != null && !dto.getNumPoliza().equals(seguroActual.getNumPoliza())) {
             Optional<VehiculoSeguro> existePoliza = vSeguroRepo.findByNumPoliza(dto.getNumPoliza());
             if (existePoliza.isPresent()) {
-                throw new NegocioException("El número de póliza " + dto.getNumPoliza() + " ya existe en otro registro.");
+                throw new NegocioException(
+                        "El número de póliza " + dto.getNumPoliza() + " ya existe en otro registro.");
             }
             seguroActual.setNumPoliza(dto.getNumPoliza());
         }
@@ -122,7 +130,8 @@ public class VehiculoSeguroService {
             seguroActual.setVehiculo(v);
         }
 
-        if (dto.getIdAseguradora() != null && !dto.getIdAseguradora().equals(seguroActual.getAseguradora().getIdAseg())) {
+        if (dto.getIdAseguradora() != null
+                && !dto.getIdAseguradora().equals(seguroActual.getAseguradora().getIdAseg())) {
             Aseguradora a = aseguradoraRepo.findById(dto.getIdAseguradora())
                     .orElseThrow(() -> new RecursoNoEncontradoException("Aseguradora no encontrada"));
             seguroActual.setAseguradora(a);
@@ -155,7 +164,8 @@ public class VehiculoSeguroService {
     }
 
     private String calcularEstadoVencimiento(LocalDate fechaHasta) {
-        if (fechaHasta == null) return "Desconocido";
+        if (fechaHasta == null)
+            return "Desconocido";
         if (fechaHasta.isBefore(LocalDate.now())) {
             return "Vencido";
         }
