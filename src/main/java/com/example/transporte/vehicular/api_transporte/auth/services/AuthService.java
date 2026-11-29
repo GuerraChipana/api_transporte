@@ -1,5 +1,18 @@
 package com.example.transporte.vehicular.api_transporte.auth.services;
 
+import com.example.transporte.vehicular.api_transporte.auth.dto.JwtResponse;
+import com.example.transporte.vehicular.api_transporte.auth.dto.LoginRequest;
+import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
+import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
+import com.example.transporte.vehicular.api_transporte.security.jwt.JwtUtils;
+import com.example.transporte.vehicular.api_transporte.sessions.services.UserSessionService;
+import com.example.transporte.vehicular.api_transporte.usuarios.Repository.UsuarioRepository;
+import com.example.transporte.vehicular.api_transporte.usuarios.models.entity.Usuario;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,86 +23,57 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
-
-import com.example.transporte.vehicular.api_transporte.auth.dto.JwtResponse;
-import com.example.transporte.vehicular.api_transporte.auth.dto.LoginRequest;
-import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
-import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
-import com.example.transporte.vehicular.api_transporte.security.jwt.JwtUtils;
-import com.example.transporte.vehicular.api_transporte.usuarios.Repository.UsuarioRepository;
-import com.example.transporte.vehicular.api_transporte.usuarios.models.entity.Usuario;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
-import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.gson.GsonFactory;
-
 import java.util.Collections;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
-
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
-
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final UsuarioRepository usuarioRepository;
+    private final UserSessionService sessionService;
 
     @Value("${app.google.client-id}")
     private String googleClientId;
 
-    // 1. LOGIN CLASICO
-    public JwtResponse loginClasico(LoginRequest request) {
+    public JwtResponse loginClasico(LoginRequest request, HttpServletRequest httpRequest) {
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getCorreo(), request.getContrasena())
-        );
+            new UsernamePasswordAuthenticationToken(request.getCorreo(), request.getContrasena()));
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        String jwt = jwtUtils.generateJwtToken(authentication);
-        return new JwtResponse(jwt);
+        return issueToken(authentication, httpRequest);
     }
 
-    // 2. LOGIN CON GOOGLE
-    public JwtResponse loginConGoogle(String googleTokenString) {
+    public JwtResponse loginConGoogle(String googleTokenString, HttpServletRequest httpRequest) {
         try {
             GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
-                    .setAudience(Collections.singletonList(googleClientId))
-                    .build();
-
+                .setAudience(Collections.singletonList(googleClientId)).build();
             GoogleIdToken idToken = verifier.verify(googleTokenString);
             if (idToken == null) throw new NegocioException("Token de Google invalido o expirado");
-
             GoogleIdToken.Payload payload = idToken.getPayload();
             String email = payload.getEmail();
-            String googleId = payload.getSubject();
-            String pictureUrl = (String) payload.get("picture");
-
             Usuario usuario = usuarioRepository.findByCorreo(email)
-                    .orElseThrow(() -> new NegocioException("El correo " + email + " no esta autorizado."));
-
+                .orElseThrow(() -> new NegocioException("El correo no esta autorizado."));
             if (usuario.getEstado() == 0) throw new NegocioException("Usuario inactivo.");
-
-            // Actualizar info de Google si cambio
             usuario.setProveedorAuth("GOOGLE");
-            usuario.setGoogleId(googleId);
-            usuario.setFotoUrl(pictureUrl);
+            usuario.setGoogleId(payload.getSubject());
+            usuario.setFotoUrl((String) payload.get("picture"));
             usuarioRepository.save(usuario);
-
-            // Generar token JWT nativo
-            UserDetails userDetails = new UserDetailsImpl(usuario);
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+            UserDetails details = new UserDetailsImpl(usuario);
+            Authentication authentication = new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(authentication);
-
-            String jwt = jwtUtils.generateJwtToken(authentication);
-            return new JwtResponse(jwt);
-
+            return issueToken(authentication, httpRequest);
         } catch (NegocioException e) {
-            // Re-lanzamos excepciones de negocio sin enmascarar
             throw e;
         } catch (Exception e) {
-            // Solo errores tecnicos: logueamos internamente y retornamos mensaje generico
             log.error("Error tecnico en autenticacion con Google: {}", e.getMessage(), e);
             throw new NegocioException("Error al procesar la autenticacion con Google. Intente nuevamente.");
         }
+    }
+
+    private JwtResponse issueToken(Authentication authentication, HttpServletRequest request) {
+        UserDetailsImpl principal = (UserDetailsImpl) authentication.getPrincipal();
+        String sessionId = sessionService.register(principal, request, jwtUtils.getExpirationMs());
+        return new JwtResponse(jwtUtils.generateJwtToken(authentication, sessionId));
     }
 }
