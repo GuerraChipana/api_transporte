@@ -8,7 +8,6 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.persona.PersonaResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.reportes.*;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiSeguros.DtoVehiSeguResponse;
-import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoSeguroRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.tuc.DtoTucResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.*;
@@ -17,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -34,7 +34,6 @@ public class ReporteService {
     private final AseguradoraRepository aseguradoraRepository;
     private final VehiculoSeguroRepository vehiculoSeguroRepository;
 
-    // --- A. ENDPOINT PARA EL DASHBOARD ---
     @Transactional(readOnly = true)
     public DashboardResumenDto obtenerResumenDashboard() {
         return DashboardResumenDto.builder()
@@ -49,14 +48,47 @@ public class ReporteService {
                 .build();
     }
 
-    // --- METODO GENERICO PARA EXPORTAR A EXCEL ---
-    // Centraliza la logica de generacion: obtener lista -> mapear a ExcelDto -> EasyExcel
+    @Transactional(readOnly = true)
+    public DashboardAnaliticoDto obtenerDashboardAnalitico() {
+        LocalDate hoy = LocalDate.now();
+        LocalDate limite = hoy.plusDays(30);
+
+        long activos = vehiculoRepository.countByEstado(1)
+                + conductorRepository.countByEstado(1)
+                + asociacionRepository.countByEstado(1)
+                + tucRepository.countByEstado(1)
+                + personaRepository.countByEstado(1)
+                + aseguradoraRepository.countByEstado(1)
+                + empadronamientoRepository.countByEstado(1)
+                + vehiculoSeguroRepository.countByEstado(1);
+
+        long inactivos = vehiculoRepository.countByEstado(0)
+                + conductorRepository.countByEstado(0)
+                + asociacionRepository.countByEstado(0)
+                + tucRepository.countByEstado(0)
+                + personaRepository.countByEstado(0)
+                + aseguradoraRepository.countByEstado(0)
+                + empadronamientoRepository.countByEstado(0)
+                + vehiculoSeguroRepository.countByEstado(0);
+
+        long total = vehiculoRepository.count() + conductorRepository.count()
+                + asociacionRepository.count() + tucRepository.count()
+                + personaRepository.count() + aseguradoraRepository.count()
+                + empadronamientoRepository.count() + vehiculoSeguroRepository.count();
+
+        return DashboardAnaliticoDto.builder()
+                .totalRegistros(total)
+                .totalActivos(activos)
+                .totalInactivos(inactivos)
+                .tucsPorVencer30Dias(tucRepository.countByEstadoAndFecha_hastaBetween(1, hoy, limite))
+                .segurosPorVencer30Dias(vehiculoSeguroRepository.countByEstadoAndFecha_vigencia_hastaBetween(1, hoy, limite))
+                .vehiculosPorAsociacion(empadronamientoRepository.obtenerDistribucionPorAsociacion())
+                .build();
+    }
+
     private <E, D> byte[] generarExcel(List<E> entidades, Function<E, D> mapper,
                                         Class<D> clazz, String nombreHoja) {
-        List<D> listaExportar = entidades.stream()
-                .map(mapper)
-                .collect(Collectors.toList());
-
+        List<D> listaExportar = entidades.stream().map(mapper).collect(Collectors.toList());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         EasyExcel.write(out, clazz).sheet(nombreHoja).doWrite(listaExportar);
         return out.toByteArray();
@@ -64,64 +96,56 @@ public class ReporteService {
 
     @Transactional(readOnly = true)
     public byte[] generarExcelVehiculos() {
-        return generarExcel(
-                vehiculoRepository.findAll(),
+        return generarExcel(vehiculoRepository.findAll(),
                 e -> VehiculoExcelDto.fromResponseDto(VehiculoResponseDto.fromEntity(e)),
                 VehiculoExcelDto.class, "Vehiculos Registrados");
     }
 
     @Transactional(readOnly = true)
     public byte[] generarExcelConductores() {
-        return generarExcel(
-                conductorRepository.findAll(),
+        return generarExcel(conductorRepository.findAll(),
                 e -> ConductorExcelDto.fromResponseDto(DtoConductorResponse.fromEntity(e)),
                 ConductorExcelDto.class, "Conductores Registrados");
     }
 
     @Transactional(readOnly = true)
     public byte[] generarExcelEmpadronamientos() {
-        return generarExcel(
-                empadronamientoRepository.findAll(),
+        return generarExcel(empadronamientoRepository.findAll(),
                 e -> EmpadronamientoExcelDto.fromResponseDto(DtoEmpadronamientoResponse.fromEntity(e)),
                 EmpadronamientoExcelDto.class, "Empadronamientos Registrados");
     }
 
     @Transactional(readOnly = true)
     public byte[] generarExcelPersonas() {
-        return generarExcel(
-                personaRepository.findAll(),
+        return generarExcel(personaRepository.findAll(),
                 e -> PersonaExcelDto.fromResponseDto(PersonaResponseDto.fromEntity(e)),
                 PersonaExcelDto.class, "Personas Registradas");
     }
 
     @Transactional(readOnly = true)
     public byte[] generarExcelAsociaciones() {
-        return generarExcel(
-                asociacionRepository.findAll(),
+        return generarExcel(asociacionRepository.findAll(),
                 e -> AsociacionExcelDto.fromResponseDto(DtoAsociacionResponse.fromEntity(e)),
                 AsociacionExcelDto.class, "Asociaciones Registradas");
     }
 
     @Transactional(readOnly = true)
     public byte[] generarExcelAseguradoras() {
-        return generarExcel(
-                aseguradoraRepository.findAll(),
+        return generarExcel(aseguradoraRepository.findAll(),
                 e -> AseguradoraExcelDto.fromResponseDto(DtoAseguradaResponse.fromEntity(e)),
                 AseguradoraExcelDto.class, "Aseguradoras Registradas");
     }
 
     @Transactional(readOnly = true)
     public byte[] generarExcelTucs() {
-        return generarExcel(
-                tucRepository.findAll(),
+        return generarExcel(tucRepository.findAll(),
                 e -> TucExcelDto.fromResponseDto(DtoTucResponse.fromEntity(e)),
                 TucExcelDto.class, "TUCs Registrados");
     }
 
     @Transactional(readOnly = true)
     public byte[] generarExcelVehiculosSeguros() {
-        return generarExcel(
-                vehiculoSeguroRepository.findAll(),
+        return generarExcel(vehiculoSeguroRepository.findAll(),
                 e -> VehiSeguroExcelDto.fromResponseDto(DtoVehiSeguResponse.fromEntity(e)),
                 VehiSeguroExcelDto.class, "Vehiculos Seguros Registrados");
     }
