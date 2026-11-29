@@ -80,8 +80,12 @@ public class ReporteService {
                 .totalRegistros(total)
                 .totalActivos(activos)
                 .totalInactivos(inactivos)
+                .conductoresLicenciaVigente(conductorRepository.contarLicenciasVigentes(1, hoy))
+                .conductoresLicenciaVencida(conductorRepository.contarLicenciasVencidas(1, hoy))
                 .tucsPorVencer30Dias(tucRepository.contarPorVencer(1, hoy, limite))
+                .tucsVencidos(tucRepository.contarVencidos(1, hoy))
                 .segurosPorVencer30Dias(vehiculoSeguroRepository.contarPorVencer(1, hoy, limite))
+                .segurosVencidos(vehiculoSeguroRepository.contarVencidos(1, hoy))
                 .vehiculosPorAsociacion(empadronamientoRepository.obtenerDistribucionPorAsociacion())
                 .build();
     }
