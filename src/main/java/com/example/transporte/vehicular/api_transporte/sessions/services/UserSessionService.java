@@ -35,9 +35,10 @@ public class UserSessionService {
         s.setBrowser(browser(ua));
         s.setOperatingSystem(os(ua));
         s.setIpAddress(limit(request.getRemoteAddr(), 45));
-        s.setCreatedAt(LocalDateTime.now());
-        s.setLastSeenAt(LocalDateTime.now());
-        s.setExpiresAt(LocalDateTime.now().plusNanos(expirationMs * 1_000_000));
+        LocalDateTime now = LocalDateTime.now();
+        s.setCreatedAt(now);
+        s.setLastSeenAt(now);
+        s.setExpiresAt(now.plusNanos(expirationMs * 1_000_000));
         sessionRepository.save(s);
         return id;
     }
@@ -49,8 +50,8 @@ public class UserSessionService {
 
     @Transactional(readOnly = true)
     public List<UserSessionResponse> list(Long userId) {
-        return sessionRepository.findAllByUsuario_IdUserAndRevokedAtIsNullOrderByLastSeenAtDesc(userId)
-            .stream().filter(s -> s.getExpiresAt().isAfter(LocalDateTime.now()))
+        return sessionRepository.findActiveByUserId(userId).stream()
+            .filter(s -> s.getExpiresAt().isAfter(LocalDateTime.now()))
             .map(UserSessionResponse::from).toList();
     }
 
@@ -67,8 +68,8 @@ public class UserSessionService {
 
     @Transactional
     public void revokeOthers(Long userId, String currentSessionId) {
-        sessionRepository.findAllByUsuario_IdUserAndRevokedAtIsNullOrderByLastSeenAtDesc(userId)
-            .stream().filter(s -> !s.getSessionId().equals(currentSessionId))
+        sessionRepository.findActiveByUserId(userId).stream()
+            .filter(s -> !s.getSessionId().equals(currentSessionId))
             .forEach(s -> s.setRevokedAt(LocalDateTime.now()));
     }
 
