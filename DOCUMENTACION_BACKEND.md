@@ -1,270 +1,260 @@
-# Documentación técnica del backend — API Transporte Vehicular
+# Documentación técnica del backend — API Transporte TAI
 
-> **Fuente de esta documentación:** revisión estática del código de `main`, del script SQL `database.db` versionado y del DDL actualizado de `munitai_transporte_oficial` compartido por el usuario en esta conversación.
-> **Rama de documentación:** `docs/auditoria-arquitectura-backend`.
-> **Estado:** documentación de arquitectura y comportamiento observado. No equivale a una prueba de ejecución ni a una auditoría de seguridad certificada.
-> **Importante:** el DDL actualizado compartido por el usuario se toma como referencia más reciente del esquema desplegado, pero todavía no está incorporado como archivo del repositorio ni fue contrastado mediante conexión directa a MySQL.
+> **Repositorio:** `GuerraChipana/api_transporte`  
+> **Rama documentada:** `docs/auditoria-arquitectura-backend`  
+> **Revisión:** 29-11-2026  
+> **Alcance:** documentación basada en la inspección estática del código y archivos versionados de esta rama. No representa una prueba de ejecución, pentest ni verificación del entorno desplegado.
 
-## 1. Propósito y alcance funcional
+## 1. Resumen del sistema
 
-Backend REST para la gestión administrativa del transporte vehicular de la Municipalidad Distrital de Túpac Amaru Inca. Centraliza la información de personas, vehículos, conductores, asociaciones, empadronamientos, Tarjetas Únicas de Circulación (TUC), aseguradoras y seguros vehiculares. También incorpora autenticación, gestión de usuarios, consultas externas a RENIEC, almacenamiento de imágenes por FTP, auditoría y tareas programadas de vencimientos.
+API REST para el Sistema de Transporte Municipal de Túpac Amaru Inca. Administra información de transporte vehicular y usuarios internos. Incluye autenticación local y con Google, JWT de acceso, refresh tokens rotativos, registro persistente de sesiones/dispositivos, permisos por rol, auditoría, reportes Excel, almacenamiento FTP e integración con RENIEC.
 
-## 2. Stack tecnológico
+La aplicación está organizada como un **monolito modular en capas**: no se observan microservicios independientes en el código revisado.
 
-| Componente | Tecnología observada |
+## 2. Tecnologías
+
+| Área | Tecnología observada |
 |---|---|
-| Lenguaje | Java 17 |
+| Lenguaje/runtime | Java 17 |
 | Framework | Spring Boot 3.5.8 |
-| API | Spring Web MVC / REST |
-| Seguridad | Spring Security, autenticación stateless y JWT |
-| JWT | JJWT 0.11.5, firma HS256 |
+| API | Spring Web MVC |
+| Seguridad | Spring Security, configuración stateless |
+| Tokens | JJWT 0.11.5, firma HS256 |
 | Persistencia | Spring Data JPA / Hibernate |
-| Base de datos | MySQL, Connector/J |
+| Base de datos | MySQL |
 | Validación | Jakarta Bean Validation |
-| Contraseñas | BCryptPasswordEncoder |
-| Auditoría | Spring AOP + variables de sesión MySQL + triggers |
+| Contraseñas | BCrypt |
+| Auditoría | Spring AOP y mecanismos SQL de auditoría |
 | Excel | Alibaba EasyExcel 4.0.3 |
 | Archivos | Apache Commons Net FTPClient 3.10.0 |
-| Integración externa | Google ID Token y RESTTemplate para servicio/proxy RENIEC |
-| Build | Maven / Maven Wrapper |
-| Contenedores | Dockerfile multi-stage, Java 17 |
-| Tests | Spring Boot Test y Spring Security Test |
+| Google | Google ID Token |
+| Construcción | Maven / Maven Wrapper |
+| Contenedor | Docker, Java 17 |
+| Pruebas | Spring Boot Test y Spring Security Test |
 
-Las dependencias y versiones se encuentran en `pom.xml`. El proyecto declara `spring.jpa.hibernate.ddl-auto=none`: Hibernate no debe crear ni actualizar automáticamente el esquema de base de datos.
+Las versiones y dependencias exactas están declaradas en `pom.xml`. Hibernate está configurado con `spring.jpa.hibernate.ddl-auto=none`; el esquema se administra fuera de la generación automática de Hibernate.
 
-## 3. Estructura del código
+## 3. Organización del código
 
-Paquete raíz:
-`com.example.transporte.vehicular.api_transporte`
+Paquete raíz: `com.example.transporte.vehicular.api_transporte`.
 
-- `ApiTransporteApplication.java`: arranque de Spring Boot, habilita tareas programadas y registra un `RestTemplate`.
-- `auth/`: controladores, DTOs y servicio de login local y Google.
-- `config/`: configuración de Spring Security, manejo global de excepciones, saneamiento/deserialización, respuestas, utilidades y auditoría AOP.
-- `security/`: implementación de UserDetails, carga de usuarios y filtro/utilidades JWT.
-- `usuarios/`: entidad y enum de roles, DTOs, repositorio, servicio y controlador de usuarios.
-- `ms_transporte/controllers/`: endpoints REST del dominio de transporte.
-- `ms_transporte/models/entity/`: entidades JPA.
-- `ms_transporte/models/dtos/`: DTOs de entrada/salida, paginación y reportes.
-- `ms_transporte/repository/`: repositorios Spring Data JPA.
-- `ms_transporte/services/`: lógica de negocio, consultas, reportes, almacenamiento y cron jobs.
-- `src/main/resources/application.properties`: configuración por variables de entorno.
-- `src/test/`: actualmente se observa una clase de prueba de contexto de Spring.
+| Paquete | Responsabilidad |
+|---|---|
+| `auth/` | Controlador, DTOs y servicio de login local, Google y renovación de tokens |
+| `security/` | Principal de usuario, carga de usuarios y filtro/utilidades JWT |
+| `sessions/` | Entidad, repositorio, servicio, DTO y controlador de sesiones |
+| `usuarios/` | Usuarios, roles, repositorio, DTOs y servicios administrativos |
+| `config/` | SecurityConfig, CORS, excepciones, respuestas, saneamiento, paginación y auditoría |
+| `ms_transporte/controllers/` | Endpoints REST de los módulos de transporte |
+| `ms_transporte/models/entity/` | Entidades JPA del dominio |
+| `ms_transporte/models/dtos/` | DTOs de entrada/salida, paginación y reportes |
+| `ms_transporte/repository/` | Repositorios Spring Data JPA |
+| `ms_transporte/services/` | Reglas de negocio, reportes, almacenamiento, búsquedas y tareas programadas |
+| `src/main/resources/` | Configuración de Spring |
+| `src/test/` | Pruebas automatizadas |
 
-## 4. Arquitectura y flujo de una petición
+## 4. Arquitectura y ciclo de una petición
 
-La organización es una arquitectura en capas (monolito modular; no se observan despliegues independientes por módulo):
+Flujo habitual:
 
-1. **Controller:** recibe HTTP, parámetros, archivos o DTOs; aplica autorización con `@PreAuthorize`.
-2. **Service:** implementa reglas de negocio, transacciones, coordinación de repositorios e integraciones.
-3. **Repository:** interfaces JPA para persistencia y consultas derivadas/JPQL.
-4. **Entity:** mapeo de tablas y relaciones.
-5. **DTO:** contratos HTTP; se evita exponer entidades directamente en la mayoría de los endpoints.
-6. **Config transversal:** seguridad, excepciones, respuestas, saneamiento, paginación y auditoría.
+1. Spring Security recibe la petición y aplica CORS y reglas HTTP.
+2. `AuthTokenFilter` procesa el bearer token cuando corresponde.
+3. Se construye el contexto de autenticación y se aplican las reglas de autorización.
+4. El controlador valida parámetros/DTOs y delega al servicio.
+5. El servicio ejecuta reglas de negocio dentro de la transacción correspondiente.
+6. Los repositorios JPA consultan o modifican MySQL.
+7. El controlador devuelve DTOs y el código HTTP correspondiente.
 
-Flujo habitual: HTTP → filtro JWT → autorización Spring Security / método → Controller → Service → Repository → MySQL → DTO → respuesta HTTP.
+Responsabilidades:
+- **Controller:** contrato HTTP, parámetros, multipart y autorización declarativa.
+- **Service:** reglas de negocio, transacciones y coordinación.
+- **Repository:** acceso a datos.
+- **Entity:** mapeo persistente.
+- **DTO:** contrato externo, evitando exponer directamente entidades en los endpoints principales.
 
 ## 5. Módulos funcionales
 
-### 5.1 Autenticación y seguridad
-
-- `POST /api/auth/login`: login con correo y contraseña a través de `AuthenticationManager`.
-- `POST /api/auth/google`: recibe un ID token de Google, lo verifica contra el Client ID configurado y busca un usuario previamente autorizado por correo.
-- `AuthService`: crea el JWT propio de la aplicación después de autenticar al usuario.
-- `JwtUtils`: firma y valida tokens.
-- `AuthTokenFilter`: extrae `Authorization: Bearer <token>`, valida el JWT y carga el usuario desde la base de datos.
-- `UserDetailsImpl`: expone identidad, contraseña, estado y autoridad `ROLE_<rol>`.
-- `SecurityConfig`: configura BCrypt, CORS, filtro JWT y política stateless.
-
-La respuesta actual `JwtResponse` contiene `token` y `type=Bearer`. No se encontró un DTO de refresh token ni un endpoint de renovación/cierre de sesión.
-
-### 5.2 Usuarios y roles
-
-Entidad `Usuario` sobre `user_sistemas`. Roles definidos en `RolUsuario`: `superadministrador`, `administrador`, `moderador`, `asistente`.
-
-El controlador `/api/usuarios` permite listar y consultar usuarios (superadministrador/administrador), crear (superadministrador), actualizar (superadministrador), cambiar estado (superadministrador) y cambiar las propias credenciales (usuario autenticado). Las contraseñas nuevas se codifican con BCrypt.
-
-### 5.3 Transporte
-
-- **Personas:** datos personales, estado, domicilio, contacto, foto y consulta RENIEC.
-- **Vehículos:** placa, tarjeta, motor, marca, color, año, propietarios y conductores asignados; imagen opcional.
-- **Conductores:** persona asociada, licencia, vigencia, categoría, restricciones, grupo sanguíneo y vehículos.
-- **Asociaciones:** nombre, documento y estado.
-- **Empadronamientos:** número, vehículo, asociación y estado.
-- **TUC:** número/año, empadronamiento, fechas y estado de vigencia.
+- **Personas:** registro, consulta, actualización, estado, datos de contacto y consulta RENIEC.
+- **Vehículos:** placa, tarjeta, motor, marca, color, año, propietarios, imagen y estado.
+- **Conductores:** información de conductor, persona vinculada, licencia y asignaciones vehiculares.
+- **Asociaciones:** registro, consulta y estado de asociaciones.
+- **Empadronamientos:** número de padrón, vehículo, asociación y estado.
+- **TUC:** tarjetas únicas de circulación, vigencia, fechas y relación con empadronamiento.
 - **Aseguradoras:** catálogo de aseguradoras.
-- **Seguros vehiculares:** vehículo, aseguradora, póliza y vigencia.
-- **Búsquedas:** consulta pública por placa o número de padrón.
-- **Reportes:** resumen de dashboard y exportaciones Excel.
-- **Cron jobs:** actualización periódica de vencimientos de TUC y seguros.
+- **Seguros vehiculares:** póliza, vehículo, aseguradora y vigencia.
+- **Búsquedas públicas:** consulta por placa o número de padrón, según configuración de seguridad.
+- **Reportes:** resumen del dashboard y exportaciones Excel.
+- **Usuarios:** administración de cuentas y roles.
+- **Sesiones:** consulta y revocación de dispositivos/sesiones y renovación de credenciales.
+- **Tareas programadas:** procesos de actualización de vencimientos.
 
-Reglas de negocio relevantes observadas en servicios: se validan duplicados y estados activos en altas/actualizaciones; la asignación de conductores valida que los vehículos existan y estén activos; el servicio de empadronamientos consulta TUCs para proteger reglas relacionadas con vehículos empadronados. Revisar siempre el servicio correspondiente antes de cambiar estas reglas.
+Las reglas de negocio específicas residen en los servicios de cada módulo. Antes de modificar una operación se debe revisar su servicio y repositorio para conservar validaciones y relaciones existentes.
 
-## 6. Inventario de endpoints REST observados
+## 6. Autenticación, JWT y refresh tokens
 
-Todos los endpoints usan el prefijo `/api`. La autorización indicada es la anotación encontrada en el controlador; además aplica la configuración global de Spring Security.
+### 6.1 Inicio de sesión
 
-| Base / recurso | Método y ruta | Función | Acceso observado |
-|---|---|---|---|
-| auth | POST `/auth/login` | Login local | Público |
-| auth | POST `/auth/google` | Login Google | Público |
-| usuarios | GET `/usuarios` | Listar | Superadministrador / administrador |
-| usuarios | GET `/usuarios/{id}` | Obtener | Superadministrador / administrador |
-| usuarios | POST `/usuarios` | Crear | Superadministrador |
-| usuarios | PATCH `/usuarios/cambio-credencial` | Cambiar credenciales propias | Autenticado |
-| usuarios | PATCH `/usuarios/cambiar-estado/{id}` | Activar/desactivar | Superadministrador |
-| usuarios | PATCH `/usuarios/{id}` | Actualizar | Superadministrador |
-| aseguradoras | GET `/aseguradoras`, `/{id}` | Listar / detalle | Autenticado |
-| aseguradoras | POST `/aseguradoras`, PATCH `/{id}`, PATCH `/{id}/estado` | Crear / actualizar / estado | Superadministrador / administrador |
-| asociaciones | GET `/asociaciones`, `/{id}` | Listar / detalle | Autenticado |
-| asociaciones | POST `/asociaciones`, PATCH `/{id}`, PATCH `/{id}/estado` | Crear / actualizar / estado | Superadministrador / administrador |
-| búsquedas | POST `/busquedas/por-placa`, `/por-padron` | Buscar por placa o padrón | Público por configuración global |
-| conductores | GET `/conductores`, `/{id}` | Listar / detalle | Autenticado |
-| conductores | POST `/conductores`, PATCH `/{id}`, PATCH `/{id}/estado` | Crear / actualizar / estado | Superadministrador / administrador |
-| empadronamientos | GET `/empadronamientos`, `/activos`, `/buscar`, `/estado/{estado}` | Listados paginados | Autenticado |
-| empadronamientos | GET `/empadronamientos/{id}` | Detalle | Autenticado |
-| empadronamientos | POST `/empadronamientos`, PATCH `/{id}`, PATCH `/{id}/estado` | Crear / actualizar / estado | Superadministrador / administrador |
-| personas | POST `/personas/reniec` | Consultar RENIEC | Superadministrador / administrador |
-| personas | GET `/personas`, `/{id}` | Listar / detalle | Autenticado |
-| personas | POST `/personas`, PATCH `/{id}`, PATCH `/{id}/estado` | Crear / actualizar / estado | Superadministrador / administrador |
-| reportes | GET `/reportes/dashboard` | Resumen | Autenticado |
-| reportes | GET `/reportes/excel/{vehiculos,conductores,empadronamientos,personas,asociaciones,aseguradoras,tucs,vehiculos-seguros}` | Exportar Excel | Superadministrador / administrador |
-| test | POST `/test/forzar-vencimientos` | Ejecutar manualmente cron jobs | Superadministrador |
-| TUC | GET `/tucs`, `/activos`, `/buscar`, `/estado/{estado}` | Listados paginados | Autenticado |
-| TUC | GET `/tucs/{id}` | Detalle | Autenticado |
-| TUC | POST `/tucs`, PATCH `/{id}`, PATCH `/{id}/estado` | Crear / actualizar / estado | Superadministrador / administrador |
-| vehículos | POST `/vehiculos` | Crear con multipart e imagen opcional | Superadministrador / administrador |
-| vehículos | GET `/vehiculos`, `/activos`, `/buscar`, `/estado/{estado}`, `/{id}` | Consultas paginadas / detalle | Autenticado |
-| vehículos | PATCH `/vehiculos/{id}` | Actualizar multipart e imagen opcional | Superadministrador / administrador |
-| vehículos | PATCH `/vehiculos/{id}/estado` | Cambiar estado | Superadministrador / administrador |
-| seguros | GET `/vehiculos-seguros`, `/activos`, `/buscar`, `/estado/{estado}`, `/{id}` | Consultas paginadas / detalle | Autenticado |
-| seguros | POST `/vehiculos-seguros`, PATCH `/{id}`, PATCH `/{id}/estado` | Crear / actualizar / estado | Superadministrador / administrador |
+Controlador: `auth/controllers/AuthController.java`  
+Servicio: `auth/services/AuthService.java`
 
-En listados paginados se usan parámetros `pagina` (por defecto 0) y `tamano` (por defecto 50). Los endpoints que no llevan paginación explícita pueden devolver listas completas.
-
-## 7. Modelo de datos y relaciones
-
-Entidades/tablas principales observadas:
-
-| Tabla | Entidad | Relaciones principales |
+| Método | Ruta | Función |
 |---|---|---|
-| `user_sistemas` | Usuario | Rol enum; cuenta de acceso |
-| `personas` | Persona | Propietarios de vehículos; identidad de conductores |
-| `vehiculos` | Vehiculo | Muchos-a-uno con propietario 1 y propietario 2; muchos-a-muchos con conductores |
-| `conductores` | Conductor | Muchos-a-uno con persona |
-| `conductor_vehiculo` | Relación JPA | Tabla puente conductor/vehículo |
-| `asociaciones` | Asociacion | Uno-a-muchos lógico con empadronamientos |
-| `empadronamientos` | Empadronamiento | Muchos-a-uno con vehículo y asociación |
-| `tuc` | Tuc | Muchos-a-uno con empadronamiento |
-| `aseguradoras` | Aseguradora | Uno-a-muchos lógico con seguros |
-| `vehiculo_seguros` | VehiculoSeguro | Muchos-a-uno con vehículo y aseguradora |
-| `auditoria` | Tabla SQL | Historial de INSERT/UPDATE/DELETE registrado por triggers |
+| POST | `/api/auth/login` | Autenticación local mediante correo y contraseña |
+| POST | `/api/auth/google` | Verificación de Google ID token y autenticación del usuario autorizado |
+| POST | `/api/auth/refresh` | Renovación/rotación de access token y refresh token |
 
-El archivo `database.db` del repositorio es un script SQL de creación de tablas y triggers, pese a su extensión `.db`; no es un volcado binario de una base de datos. El DDL más reciente compartido por el usuario describe el esquema `munitai_transporte_oficial`, con tablas InnoDB/utf8mb4, claves foráneas e índices adicionales de consulta. Este DDL actualizado es la referencia de esquema utilizada para las observaciones de esta sección; no debe confundirse con el SQL antiguo todavía versionado en el repositorio.
+En login local se utiliza `AuthenticationManager`. En Google se verifica el ID token con el Client ID configurado, se busca la cuenta por correo y se comprueba su estado. Ambos flujos terminan registrando una sesión persistente.
 
-### Diferencias entre el SQL versionado y el DDL actualizado
+### 6.2 Access token
 
-- `user_sistemas`: el DDL actualizado sí incluye `foto_url`, `proveedor_auth`, `google_id`, `two_factor_secret` e `is_two_factor_enabled`. También permite `contrasena` NULL, define `foto_url` como `VARCHAR(500)` y agrega índice único para `google_id`. Por tanto, las advertencias anteriores sobre ausencia de columnas Google/foto y contraseña obligatoria quedan corregidas para el esquema actualizado que compartiste.
-- `vehiculos`: el DDL actualizado incluye índices para placa, estado, propietarios, marca y el compuesto `(estado, id_vehi)`; algunos se solapan con índices únicos o índices anteriores.
-- `empadronamientos`: incluye índices para número, estado y `(estado, id_empa)`.
-- `tuc`: incluye índices para número, año, estado y `(estado, id_tuc)`.
-- `vehiculo_seguros`: incluye índices para póliza, vehículo, aseguradora, estado y `(estado, id_vehseg)`; algunos índices de FK parecen duplicar índices previos.
-- `auditoria`: sus columnas JSON se muestran como `LONGTEXT` con `CHECK (json_valid(...))`, compatible con almacenar JSON validado.
+`JwtUtils` emite JWT firmado con HS256. Incluye issuer, subject, identificador de usuario, correo, rol, nombre, apellidos, foto, fechas de emisión/expiración y el identificador de sesión como `jti`.
 
-Estas diferencias sugieren que el `database.db` del repositorio está desactualizado frente al DDL que compartiste. Conviene versionar el esquema actual (idealmente mediante migraciones SQL incrementales y reproducibles) para que el repositorio sea la fuente de verdad.
+El filtro `AuthTokenFilter` obtiene el bearer token y valida el JWT. El principal se carga mediante las clases de seguridad y la información de usuario almacenada.
 
-### Auditoría SQL
+### 6.3 Refresh token
 
-Los triggers guardan usuario, tabla, id del registro, operación y valores JSON anteriores/nuevos. La aplicación establece la variable de sesión MySQL `@app_user_id` desde `AuditoriaAspect` antes de llamadas a repositorios. El aspecto omite el seteo en transacciones read-only. El comportamiento depende de que la variable se establezca en la misma conexión física que ejecuta la operación SQL; debe probarse con el pool de conexiones y el transaction manager reales.
+El servicio de sesiones:
+- Genera un refresh token aleatorio mediante `SecureRandom`.
+- Devuelve el valor original al cliente, pero persiste su hash SHA-256.
+- Busca el hash vigente al recibir `POST /api/auth/refresh`.
+- Rota el refresh token: sustituye el hash por el nuevo y actualiza vencimiento y última actividad.
+- Comprueba que el usuario continúe habilitado antes de renovar.
+- Revoca una sesión eliminando el hash del refresh token y registrando `revoked_at`.
 
-## 8. Configuración e infraestructura
+La duración se configura con `app.jwt.refresh-expiration-ms`, cuyo valor por defecto en código es 2.592.000.000 ms (30 días). El access token usa `app.jwt.expiration-ms`.
 
-### Variables de entorno requeridas/esperadas
+**Importante:** el frontend actual guarda access token y refresh token en `localStorage`; la documentación no considera esto equivalente al almacenamiento en cookie HttpOnly. Es una decisión de implementación que puede revisarse como mejora de seguridad.
 
-- `CORS_ALLOWED_ORIGINS`
-- `DB_URL`, `DB_USER`, `DB_PASSWORD`
-- `JWT_SECRET`, `JWT_EXPIRATION`
-- `GOOGLE_CLIENT_ID`
-- `RENIEC_RUC`, `RENIEC_URL`, `RENIEC_DNI_USER`
-- `FTP_SERVER`, `FTP_PORT`, `FTP_USER`, `FTP_PASS`, `FTP_BASE_URL`
+## 7. Gestión de sesiones y dispositivos
 
-Spring importa opcionalmente `.env.properties` desde el directorio de ejecución. No se documentan valores secretos.
+Paquete: `sessions/`.
 
-### Docker y ejecución
+- `UserSession`: entidad persistente vinculada a `Usuario`.
+- `UserSessionRepository`: consulta sesiones por usuario, comprueba vigencia y bloquea la fila del refresh token durante la rotación.
+- `UserSessionService`: registro, listado, renovación, verificación y revocación.
+- `UserSessionController`: endpoints autenticados.
+- `UserSessionResponse`: respuesta resumida de cada sesión.
 
-El Dockerfile construye con Maven sobre OpenJDK 17 y ejecuta el JAR sobre Eclipse Temurin 17 JRE Alpine. Expone el puerto 8080. El proceso de build del Dockerfile usa `-DskipTests`.
+Al iniciar sesión se registra un UUID de sesión, usuario, user-agent, tipo/nombre de dispositivo, navegador, sistema operativo, IP, fechas de creación/actividad/vencimiento y hash del refresh token.
 
-### Elementos de despliegue no encontrados en el árbol revisado
+| Método | Ruta | Función |
+|---|---|---|
+| GET | `/api/sesiones` | Lista sesiones activas del usuario autenticado |
+| DELETE | `/api/sesiones/{sessionId}` | Revoca una sesión perteneciente al usuario autenticado |
+| DELETE | `/api/sesiones/otras` | Revoca las demás sesiones y conserva la actual |
+| DELETE | `/api/sesiones/actual` | Revoca la sesión asociada al JWT actual |
 
-Aunque el README menciona Fly.io, `fly.toml` y GitHub Actions, en el árbol de archivos de `main` revisado no se encontraron esos archivos ni workflows bajo `.github/workflows`. Verificar si el despliegue está configurado fuera de este repositorio o si la documentación quedó desactualizada.
+Las rutas obtienen el usuario desde `@AuthenticationPrincipal`; no reciben un userId arbitrario del cliente. El identificador de sesión se obtiene del `jti` del JWT para las operaciones sobre la sesión actual.
 
-## 9. Autenticación: comportamiento actual y evaluación inicial
+La identificación del dispositivo se infiere a partir del encabezado User-Agent; no constituye una identificación física infalible. La IP registrada es la dirección que ve la aplicación (`request.getRemoteAddr()`), que puede ser la de un proxy si no se configura el tratamiento de cabeceras de proxy de forma confiable.
 
-### Flujo actual
+## 8. Usuarios y roles
 
-1. El cliente envía correo y contraseña a `POST /api/auth/login`, o un Google ID token a `POST /api/auth/google`.
-2. El backend autentica/valida la identidad.
-3. `JwtUtils` emite un JWT HS256 con issuer `municipalidad-distrital-backend`, subject con el usuario, claims `uid`, `correo`, `rol`, `nombre`, `apellidos`, `foto`, timestamps `iat/exp` y un `jti` aleatorio.
-4. El cliente envía el JWT en `Authorization: Bearer`.
-5. `AuthTokenFilter` valida firma/expiración, obtiene el subject y vuelve a cargar el usuario en base de datos para construir el contexto de seguridad.
+Entidad principal: `usuarios/models/entity/Usuario.java`. Roles: `RolUsuario`. La implementación de seguridad expone autoridades con prefijo `ROLE_`.
 
-### Refresh token
+El controlador de usuarios aplica restricciones por rol en sus operaciones administrativas. Los cambios de permisos deben revisarse tanto en anotaciones `@PreAuthorize` como en `SecurityConfig` y en la protección de rutas del frontend. El backend es la autoridad final de autorización.
 
-**No se encontró implementación de refresh token en el código revisado.** No aparecen endpoint, DTO, entidad/repositorio de sesiones, almacenamiento de hashes, rotación, detección de reutilización ni revocación. El sistema actual tiene JWT de acceso y no un ciclo completo de sesión renovable.
+## 9. Inventario de endpoints de negocio
 
-### Hallazgos que requieren atención
+Prefijo común: `/api`. La autorización de cada operación depende de las anotaciones del controlador y de las reglas globales de Spring Security.
 
-1. **Estado de cuenta en peticiones JWT:** `AuthTokenFilter` crea manualmente la autenticación tras cargar `UserDetails`, pero no comprueba explícitamente `isEnabled()` ni otros estados de cuenta antes de establecer el contexto. El login local y Google hacen controles distintos. Hay que probar si un usuario desactivado conserva acceso con un JWT previamente emitido; la ruta de filtro sugiere riesgo.
-2. **Sin revocación de JWT:** el `jti` se genera, pero no se consulta en una lista de revocación. Un JWT robado podría utilizarse hasta expirar, salvo que el usuario ya no pueda cargarse/autenticarse por otra condición.
-3. **Duración configurada como int:** `jwtExpirationMs` usa `int`. Conviene usar una duración tipada o `long`, validar valores al iniciar y definir una expiración explícita adecuada.
-4. **Claims con datos personales:** revisar si correo, nombre, apellidos y URL de foto necesitan estar en cada token. Un JWT firmado no está cifrado; sus claims son legibles por quien lo posea.
-5. **Validación Google:** el código valida el ID token y audience, pero debe revisarse explícitamente la condición `email_verified`, el tratamiento de cuentas enlazadas y la política para cambios de correo.
-6. **Gestión de sesiones:** no hay evidencia de cierre de sesión, cierre de todas las sesiones, lista de dispositivos o revocación por cambio de contraseña.
-7. **Manejo del filtro:** las excepciones se registran y se continúa la cadena. Debe verificarse que una autenticación inválida nunca deje un contexto previo establecido y que las respuestas 401/403 sean consistentes.
-8. **CORS y cookies:** CORS permite credenciales, aunque el JWT se envía por Authorization en el código actual. Al introducir refresh tokens en cookies, definir SameSite, Secure, HttpOnly, CSRF y orígenes permitidos cuidadosamente.
+| Recurso | Rutas/métodos principales | Función |
+|---|---|---|
+| Aseguradoras | GET colección/detalle; POST; PATCH detalle/estado | CRUD y estado |
+| Asociaciones | GET colección/detalle; POST; PATCH detalle/estado | CRUD y estado |
+| Búsquedas | POST `/busquedas/por-placa`, `/busquedas/por-padron` | Consulta pública de datos de transporte |
+| Conductores | GET colección/detalle; POST; PATCH detalle/estado | CRUD y estado |
+| Empadronamientos | GET colección, activos, buscar, estado y detalle; POST; PATCH detalle/estado | Gestión de padrones |
+| Personas | GET colección/detalle; POST; PATCH detalle/estado; POST `/personas/reniec` | Gestión y consulta externa |
+| Reportes | GET `/reportes/dashboard`; GET `/reportes/excel/{tipo}` | Dashboard y Excel |
+| TUC | GET colección, activos, buscar, estado y detalle; POST; PATCH detalle/estado | Gestión de TUC |
+| Vehículos | GET colección, activos, buscar, estado y detalle; POST multipart; PATCH multipart/estado | Gestión vehicular |
+| Seguros vehiculares | GET colección, activos, buscar, estado y detalle; POST; PATCH detalle/estado | Gestión de pólizas |
+| Usuarios | GET colección/detalle; POST; PATCH datos/estado/credenciales | Administración de usuarios |
+| Pruebas cron | POST `/test/forzar-vencimientos` | Ejecución manual protegida de tareas de vencimiento |
 
-### Diseño recomendado (pendiente de aprobación e implementación)
+Los listados paginados utilizan `pagina` (base cero) y `tamano`; los valores por defecto observados en controladores son 50, sujetos a la validación de paginación del proyecto. Para el detalle exacto de permisos y parámetros, consultar el controlador correspondiente.
 
-- JWT de acceso de vida corta.
-- Refresh token opaco, aleatorio y de alta entropía; almacenar en BD solo su hash, nunca el valor en claro.
-- Asociar cada refresh token a usuario, sesión/dispositivo, expiración, creación, último uso, revocación y familia de rotación.
-- Rotación en cada renovación y detección de reutilización de un refresh token ya consumido; revocar la familia ante reutilización.
-- Endpoints explícitos de refresh, logout de sesión actual y logout global.
-- Revocar sesiones al desactivar usuario, cambiar contraseña, cambiar permisos críticos o completar una recuperación de cuenta.
-- Si el cliente es navegador, preferir refresh token en cookie HttpOnly + Secure + SameSite apropiado; el access token debe mantenerse en memoria cuando sea viable. Evitar guardar tokens de larga vida en localStorage.
-- Validar issuer, expiración, firma, algoritmo esperado y claims necesarios. No aceptar algoritmos alternativos.
-- Añadir pruebas automatizadas de expiración, renovación concurrente, replay, logout, usuario desactivado y cambio de contraseña.
+## 10. Respuestas, validaciones y paginación
 
-## 10. Doble factor (2FA)
+- `GlobalResponseHandler` centraliza el envoltorio de respuestas cuando aplica.
+- `GlobalExceptionHandler` traduce excepciones a respuestas HTTP.
+- Las excepciones de negocio y recurso no encontrado están en `config/exception/custom`.
+- `PaginacionHelper` y `PaginacionUtil` centralizan límites y construcción de paginación.
+- Los DTOs de entrada usan Jakarta Validation en los endpoints donde se aplica `@Valid`.
 
-La entidad Java `Usuario` contiene `two_factor_secret` y `is_two_factor_enabled`, y el script SQL `database.db` también declara esos campos. Sin embargo, no se encontró flujo de enrolamiento, verificación, recuperación, DTOs, endpoints ni validación 2FA en login. Por tanto, **2FA no está implementado funcionalmente**.
+El detalle de mensajes de error se mantiene deliberadamente acotado; no se deben incluir trazas, secretos, SQL ni detalles internos en respuestas al cliente.
 
-Recomendación: primero completar y probar el ciclo de sesión/refresh. Después, si el riesgo y la operación lo justifican, implementar TOTP (aplicación autenticadora) con secreto cifrado en reposo, códigos de recuperación de un solo uso hasheados, enrolamiento con confirmación antes de activar, rate limiting y auditoría. El botón de configuración en frontend solo debe aparecer cuando el backend soporte el flujo real. No tratar un booleano en la tabla como protección efectiva.
+## 11. Persistencia y migración de sesiones
 
-## 11. Riesgos, inconsistencias y deuda técnica identificados
+La aplicación usa MySQL y JPA. La migración versionada está en:
 
-- **SQL versionado desactualizado:** el DDL actualizado compartido por el usuario sí contiene las columnas Google/foto y los campos 2FA; la discrepancia identificada corresponde al archivo `database.db` antiguo que sigue en el repositorio. No debe considerarse un defecto del esquema desplegado sin contrastarlo.
-- **Contraseña Google:** el DDL actualizado permite `contrasena` NULL, coherente con cuentas autenticadas mediante Google. Falta revisar las restricciones y validaciones del flujo de alta/enlace de cuentas para asegurar que las cuentas LOCAL sí exijan contraseña.
-- **Correo Persona:** el DDL actualizado permite `personas.correo` NULL, pero la entidad Java lo declara `nullable=false`; verificar si JPA exige un valor en las operaciones y si la base real contiene filas con correo nulo.
-- **Tamaño correo Usuario:** el DDL actualizado declara `correo VARCHAR(100)`; la entidad Java se observó con `length=120`. Ajustar uno de los dos para que el contrato sea consistente.
-- **Índices potencialmente redundantes:** el DDL actualizado contiene índices que pueden solaparse con claves únicas o índices de claves foráneas (por ejemplo, vehículo por placa/propietarios y seguro por vehículo/aseguradora). Confirmar con `SHOW INDEX` y `EXPLAIN` sobre consultas reales antes de eliminar o agregar índices.
-- **Relación Conductor–Vehículo:** la entidad declara la tabla puente con join columns `id_vehiculo` y `id_conductor`; el SQL define `id_conductor` y `id_vehiculo`, consistente en nombres, pero revisar el orden/constraints al aplicar migraciones.
-- **Auditoría:** el aspecto usa pointcut de repositorios y una variable de sesión; probar que el aspecto corre antes de las operaciones y que no hay fuga de `@app_user_id` entre conexiones reutilizadas.
-- **Cron TUC:** el comentario indica medianoche + 1 minuto, pero la expresión actual `16 52 16 * * *` ejecuta a las 16:52:16. Confirmar si es horario temporal.
-- **Listados sin paginación:** personas, conductores, aseguradoras, asociaciones y usuarios exponen listas completas; reportes Excel usan `findAll()`. Revisar volúmenes y consumo de memoria.
-- **Tests:** solo se encontró una prueba básica de contexto; hacen falta pruebas de servicios, controladores, seguridad, JWT, reglas de negocio e integración con MySQL.
-- **README:** instrucciones de configuración y despliegue no reflejan exactamente las claves de `application.properties` y mencionan archivos de Fly/GitHub Actions no presentes en el árbol inspeccionado.
-- **Errores de carga:** el mensaje del manejador de tamaño máximo indica 20 MB, mientras `application.properties` fija 10 MB.
+`database/migrations/2026_11_28_create_user_sessions.sql`
 
-## 12. Plan de trabajo sugerido
+La tabla `user_sessions` se relaciona con `user_sistemas(id_user)` y almacena metadatos del dispositivo, fechas, estado de revocación y credenciales de sesión.
 
-1. Incorporar el DDL actualizado al repositorio como esquema de referencia o migraciones versionadas; contrastarlo con `SHOW CREATE TABLE` del entorno real y reconciliarlo con entidades JPA.
-2. Añadir pruebas de caracterización del login actual (local y Google), roles, cuentas desactivadas y expiración JWT.
-3. Corregir y probar el control de estado de usuario en el filtro JWT.
-4. Diseñar e implementar refresh token rotativo y revocable en una rama de trabajo separada.
-5. Añadir logout de sesión actual y global, invalidación ante cambio de contraseña/estado y pruebas de replay.
-6. Evaluar e implementar TOTP 2FA con enrolamiento, recuperación y rate limiting.
-7. Documentar el contrato de API y mantener este archivo actualizado junto con cada cambio.
+**Diferencia que debe tenerse presente:** el SQL de migración versionado en esta rama contiene las columnas base de sesiones, pero la entidad Java actual también mapea `refresh_token_hash` y `refresh_expires_at`. Por tanto, la base de datos utilizada por el despliegue debe incluir esas dos columnas para que el flujo de refresh funcione. Verificar el DDL real antes de recrear o aplicar migraciones; no ejecutar de nuevo una migración sin revisar el estado de la tabla existente.
 
-## 13. Alcance y limitaciones de esta documentación
+La configuración JPA tiene `ddl-auto=none`; la aplicación no debe asumirse responsable de completar automáticamente esa diferencia.
 
-Esta documentación se elaboró mediante inspección estática de los archivos versionados. No se ejecutó la aplicación, no se conectó a una base de datos real, no se verificaron variables de entorno ni servicios externos, no se probaron endpoints HTTP y no se comprobó el estado de despliegues externos. Las conclusiones sobre runtime deben validarse con pruebas en un entorno controlado.
+## 12. Reportes, Excel y archivos
+
+`ReporteService` centraliza el resumen del dashboard y la exportación Excel. EasyExcel construye libros a partir de DTOs específicos. Las exportaciones consultan entidades y las convierten a DTOs antes de escribir el archivo; para grandes volúmenes puede requerirse procesamiento por lotes/streaming.
+
+`StorageService` utiliza FTP para subir, renombrar y eliminar imágenes. Las credenciales y URL se leen de variables de entorno; no se deben incluir valores reales en documentación ni en commits.
+
+## 13. Configuración e infraestructura
+
+Las propiedades se declaran en `application.properties`. Variables esperadas:
+
+| Variable | Uso |
+|---|---|
+| `CORS_ALLOWED_ORIGINS` | Orígenes permitidos |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Conexión MySQL |
+| `JWT_SECRET` | Clave Base64 para firma JWT |
+| `JWT_EXPIRATION` | Duración del access token |
+| `JWT_REFRESH_EXPIRATION` | Duración del refresh token; opcional, con default |
+| `GOOGLE_CLIENT_ID` | Audiencia del login Google |
+| `RENIEC_RUC`, `RENIEC_URL`, `RENIEC_DNI_USER` | Integración RENIEC |
+| `FTP_SERVER`, `FTP_PORT`, `FTP_USER`, `FTP_PASS`, `FTP_BASE_URL` | Almacenamiento FTP |
+
+Spring importa opcionalmente `.env.properties` del directorio de ejecución. Nunca subir secretos reales al repositorio.
+
+El Dockerfile construye el artefacto con Maven y ejecuta el JAR sobre Java 17. El puerto configurado por defecto es 8080.
+
+## 14. Pruebas y estado de verificación
+
+La inspección del árbol muestra una prueba de contexto principal en `src/test`; no se debe interpretar como cobertura integral. Esta documentación no ejecutó Maven, no inició la API, no conectó a MySQL ni llamó endpoints del entorno productivo.
+
+Pruebas recomendadas para mantener el sistema:
+- login local y Google;
+- usuario inactivo y credenciales incorrectas;
+- expiración y firma JWT;
+- refresh válido, refresh expirado y reutilización de refresh anterior;
+- dos renovaciones concurrentes de una misma sesión;
+- revocación de sesión actual, ajena y de otras sesiones;
+- aislamiento entre usuarios al revocar;
+- permisos por rol en controladores;
+- paginación en límites inferior/superior;
+- reglas de negocio y relaciones de transporte;
+- exportaciones Excel con volúmenes representativos.
+
+## 15. Consideraciones de seguridad y mantenimiento
+
+1. Mantener access tokens de vida corta y revisar el almacenamiento del refresh token en el navegador.
+2. Evaluar detección explícita de reutilización de refresh tokens; el código observado rota el hash vigente, pero no conserva un historial de tokens consumidos/familias.
+3. Configurar correctamente la confianza de proxies antes de utilizar IP para decisiones de seguridad.
+4. Probar concurrencia de renovación y revocación.
+5. Mantener sincronizados entidad JPA, migraciones SQL y esquema desplegado.
+6. Revisar permisos en backend aunque el frontend oculte opciones.
+7. No exponer secretos, trazas o detalles internos en errores.
+8. Incorporar pruebas de integración y actualizar este documento junto con cambios de endpoints o entidades.
+
+## 16. Glosario
+
+- **Access token:** JWT enviado en el encabezado Authorization para acceder a recursos protegidos.
+- **Refresh token:** credencial de larga duración utilizada para emitir nuevos tokens.
+- **Rotación:** reemplazo del refresh token anterior por uno nuevo en cada renovación.
+- **Sesión:** registro persistente que agrupa usuario, dispositivo, vigencia y hash del refresh token.
+- **Revocación:** invalidación de una sesión para impedir nuevas renovaciones y accesos asociados.
+- **User-Agent:** encabezado HTTP utilizado para inferir navegador, sistema operativo y tipo de dispositivo.
