@@ -23,6 +23,9 @@ public interface VehiculoSeguroRepository extends JpaRepository<VehiculoSeguro, 
     @Query("SELECT COUNT(s) FROM VehiculoSeguro s WHERE s.estado = :estado AND s.fecha_vigencia_hasta BETWEEN :desde AND :hasta")
     long contarPorVencer(@Param("estado") Integer estado, @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 
+    @Query("SELECT COUNT(s) FROM VehiculoSeguro s WHERE s.estado = :estado AND s.fecha_vigencia_hasta < :hoy")
+    long contarVencidos(@Param("estado") Integer estado, @Param("hoy") LocalDate hoy);
+
     @Modifying
     @Query("UPDATE VehiculoSeguro s SET s.estado_vencimiento = 'Vencido' " +
             "WHERE s.fecha_vigencia_hasta < :fechaHoy " +
