@@ -71,9 +71,12 @@ public class AuthService {
         }
     }
 
+    public JwtResponse renovarTokens(String refreshToken) {
+        return sessionService.rotateRefreshToken(refreshToken, jwtUtils);
+    }
+
     private JwtResponse issueToken(Authentication authentication, HttpServletRequest request) {
         UserDetailsImpl principal = (UserDetailsImpl) authentication.getPrincipal();
-        String sessionId = sessionService.register(principal, request, jwtUtils.getExpirationMs());
-        return new JwtResponse(jwtUtils.generateJwtToken(authentication, sessionId));
+        return sessionService.register(principal, request, jwtUtils);
     }
 }
