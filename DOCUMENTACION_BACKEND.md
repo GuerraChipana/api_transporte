@@ -1,9 +1,9 @@
 # Documentación técnica del backend — API Transporte Vehicular
 
-> **Fuente de esta documentación:** revisión estática del código de la rama `main` y del archivo SQL `database.db` del repositorio.
+> **Fuente de esta documentación:** revisión estática del código de `main`, del script SQL `database.db` versionado y del DDL actualizado de `munitai_transporte_oficial` compartido por el usuario en esta conversación.
 > **Rama de documentación:** `docs/auditoria-arquitectura-backend`.
 > **Estado:** documentación de arquitectura y comportamiento observado. No equivale a una prueba de ejecución ni a una auditoría de seguridad certificada.
-> **Importante:** cuando el código Java y el SQL incluido no coinciden, se documenta la discrepancia en lugar de asumir que el esquema desplegado es idéntico.
+> **Importante:** el DDL actualizado compartido por el usuario se toma como referencia más reciente del esquema desplegado, pero todavía no está incorporado como archivo del repositorio ni fue contrastado mediante conexión directa a MySQL.
 
 ## 1. Propósito y alcance funcional
 
@@ -159,7 +159,18 @@ Entidades/tablas principales observadas:
 | `vehiculo_seguros` | VehiculoSeguro | Muchos-a-uno con vehículo y aseguradora |
 | `auditoria` | Tabla SQL | Historial de INSERT/UPDATE/DELETE registrado por triggers |
 
-El archivo `database.db` es un script SQL de creación de tablas y triggers, pese a su extensión `.db`; no es un volcado binario de una base de datos. Usa InnoDB, utf8mb4, claves foráneas, índices y triggers de auditoría.
+El archivo `database.db` del repositorio es un script SQL de creación de tablas y triggers, pese a su extensión `.db`; no es un volcado binario de una base de datos. El DDL más reciente compartido por el usuario describe el esquema `munitai_transporte_oficial`, con tablas InnoDB/utf8mb4, claves foráneas e índices adicionales de consulta. Este DDL actualizado es la referencia de esquema utilizada para las observaciones de esta sección; no debe confundirse con el SQL antiguo todavía versionado en el repositorio.
+
+### Diferencias entre el SQL versionado y el DDL actualizado
+
+- `user_sistemas`: el DDL actualizado sí incluye `foto_url`, `proveedor_auth`, `google_id`, `two_factor_secret` e `is_two_factor_enabled`. También permite `contrasena` NULL, define `foto_url` como `VARCHAR(500)` y agrega índice único para `google_id`. Por tanto, las advertencias anteriores sobre ausencia de columnas Google/foto y contraseña obligatoria quedan corregidas para el esquema actualizado que compartiste.
+- `vehiculos`: el DDL actualizado incluye índices para placa, estado, propietarios, marca y el compuesto `(estado, id_vehi)`; algunos se solapan con índices únicos o índices anteriores.
+- `empadronamientos`: incluye índices para número, estado y `(estado, id_empa)`.
+- `tuc`: incluye índices para número, año, estado y `(estado, id_tuc)`.
+- `vehiculo_seguros`: incluye índices para póliza, vehículo, aseguradora, estado y `(estado, id_vehseg)`; algunos índices de FK parecen duplicar índices previos.
+- `auditoria`: sus columnas JSON se muestran como `LONGTEXT` con `CHECK (json_valid(...))`, compatible con almacenar JSON validado.
+
+Estas diferencias sugieren que el `database.db` del repositorio está desactualizado frente al DDL que compartiste. Conviene versionar el esquema actual (idealmente mediante migraciones SQL incrementales y reproducibles) para que el repositorio sea la fuente de verdad.
 
 ### Auditoría SQL
 
@@ -231,10 +242,11 @@ Recomendación: primero completar y probar el ciclo de sesión/refresh. Después
 
 ## 11. Riesgos, inconsistencias y deuda técnica identificados
 
-- **Esquema SQL vs entidad Usuario:** la entidad Java contiene `foto_url`, `proveedor_auth` y `google_id`; el SQL versionado para `user_sistemas` no muestra esas columnas. Como `ddl-auto=none`, confirmar que el esquema real desplegado sí las tenga; de lo contrario, el login Google que guarda esos campos fallará.
-- **Contraseña Google:** el SQL declara `contrasena NOT NULL`, mientras el comentario/código de entidad contempla cuentas Google sin contraseña. Definir una estrategia consistente.
-- **Correo Persona:** el SQL permite `personas.correo` NULL, pero la entidad lo declara `nullable=false`.
-- **Tamaño correo Usuario:** SQL `VARCHAR(100)` vs entidad `length=120`.
+- **SQL versionado desactualizado:** el DDL actualizado compartido por el usuario sí contiene las columnas Google/foto y los campos 2FA; la discrepancia identificada corresponde al archivo `database.db` antiguo que sigue en el repositorio. No debe considerarse un defecto del esquema desplegado sin contrastarlo.
+- **Contraseña Google:** el DDL actualizado permite `contrasena` NULL, coherente con cuentas autenticadas mediante Google. Falta revisar las restricciones y validaciones del flujo de alta/enlace de cuentas para asegurar que las cuentas LOCAL sí exijan contraseña.
+- **Correo Persona:** el DDL actualizado permite `personas.correo` NULL, pero la entidad Java lo declara `nullable=false`; verificar si JPA exige un valor en las operaciones y si la base real contiene filas con correo nulo.
+- **Tamaño correo Usuario:** el DDL actualizado declara `correo VARCHAR(100)`; la entidad Java se observó con `length=120`. Ajustar uno de los dos para que el contrato sea consistente.
+- **Índices potencialmente redundantes:** el DDL actualizado contiene índices que pueden solaparse con claves únicas o índices de claves foráneas (por ejemplo, vehículo por placa/propietarios y seguro por vehículo/aseguradora). Confirmar con `SHOW INDEX` y `EXPLAIN` sobre consultas reales antes de eliminar o agregar índices.
 - **Relación Conductor–Vehículo:** la entidad declara la tabla puente con join columns `id_vehiculo` y `id_conductor`; el SQL define `id_conductor` y `id_vehiculo`, consistente en nombres, pero revisar el orden/constraints al aplicar migraciones.
 - **Auditoría:** el aspecto usa pointcut de repositorios y una variable de sesión; probar que el aspecto corre antes de las operaciones y que no hay fuga de `@app_user_id` entre conexiones reutilizadas.
 - **Cron TUC:** el comentario indica medianoche + 1 minuto, pero la expresión actual `16 52 16 * * *` ejecuta a las 16:52:16. Confirmar si es horario temporal.
@@ -245,7 +257,7 @@ Recomendación: primero completar y probar el ciclo de sesión/refresh. Después
 
 ## 12. Plan de trabajo sugerido
 
-1. Confirmar esquema MySQL real del entorno y reconciliarlo con `database.db` y entidades JPA.
+1. Incorporar el DDL actualizado al repositorio como esquema de referencia o migraciones versionadas; contrastarlo con `SHOW CREATE TABLE` del entorno real y reconciliarlo con entidades JPA.
 2. Añadir pruebas de caracterización del login actual (local y Google), roles, cuentas desactivadas y expiración JWT.
 3. Corregir y probar el control de estado de usuario en el filtro JWT.
 4. Diseñar e implementar refresh token rotativo y revocable en una rama de trabajo separada.
