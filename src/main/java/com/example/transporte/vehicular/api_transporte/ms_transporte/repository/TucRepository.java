@@ -17,23 +17,16 @@ import java.util.Optional;
 
 public interface TucRepository extends JpaRepository<Tuc, Long> {
 
-    // @Modifying: Indica que esta query va a CAMBIAR datos, no solo leerlos.
-    // @Transactional: Asegura que si falla a la mitad, no haga cambios parciales.
     @Modifying
     @Transactional
     @Query("UPDATE Tuc t SET t.estado_vigencia = :vencido WHERE t.fecha_hasta < :hoy AND t.estado_vigencia = :noVencido")
     int actualizarTucsVencidos(LocalDate hoy, EstadoVigencia vencido, EstadoVigencia noVencido);
 
     boolean existsByNumTucAndAnoTuc(Long numTuc, Year anoTuc);
-
     boolean existsByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
-
     long countByEstado(Integer estado);
-
+    long countByEstadoAndFecha_hastaBetween(Integer estado, LocalDate desde, LocalDate hasta);
     Optional<Tuc> findByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
-
-    // --- QUERIES OPTIMIZADAS CON @EntityGraph ---
-    // Trae el TUC, su Empadronamiento y el Vehículo en 1 sola consulta
 
     @EntityGraph(attributePaths = {"empadronamiento", "empadronamiento.vehiculo"})
     @Query("SELECT t FROM Tuc t")
@@ -47,7 +40,6 @@ public interface TucRepository extends JpaRepository<Tuc, Long> {
     @Query("SELECT t FROM Tuc t WHERE t.estado = :estado")
     Page<Tuc> findByEstadoOptimizado(@Param("estado") Integer estado, Pageable pageable);
 
-    // Buscar por Nro de TUC o Placa del Vehículo asociado
     @EntityGraph(attributePaths = {"empadronamiento", "empadronamiento.vehiculo"})
     @Query("SELECT t FROM Tuc t WHERE CAST(t.numTuc AS string) LIKE %:term% OR t.empadronamiento.vehiculo.placa LIKE %:term%")
     Page<Tuc> buscarPorTermino(@Param("term") String term, Pageable pageable);
