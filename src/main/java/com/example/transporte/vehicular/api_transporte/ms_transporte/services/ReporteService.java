@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -50,7 +51,7 @@ public class ReporteService {
 
     @Transactional(readOnly = true)
     public DashboardAnaliticoDto obtenerDashboardAnalitico() {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
         LocalDate limite = hoy.plusDays(30);
 
         long activos = vehiculoRepository.countByEstado(1)
