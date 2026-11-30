@@ -12,7 +12,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Cacheable;\nimport org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.time.ZoneId;
+import java.time.ZoneId;\nimport java.sql.Timestamp;
 import java.util.List;
 import java.util.Arrays;
 import java.util.function.Function;
@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ReporteService {
 
-    private final VehiculoRepository vehiculoRepository;
+    private final JdbcTemplate jdbcTemplate;\n\n    private final VehiculoRepository vehiculoRepository;
     private final ConductorRepository conductorRepository;
     private final AsociacionRepository asociacionRepository;
     private final TucRepository tucRepository;
@@ -53,15 +53,16 @@ public class ReporteService {
     @Transactional(readOnly = true)
     @Cacheable(cacheNames = "dashboardResumen")
     public DashboardResumenDto obtenerResumenDashboard() {
+        Map<String, long[]> conteos = obtenerConteosModulos();
         return DashboardResumenDto.builder()
-                .totalVehiculosActiv(vehiculoRepository.countByEstado(1))
-                .totalConductoresActiv(conductorRepository.countByEstado(1))
-                .totalAsociacionesActiv(asociacionRepository.countByEstado(1))
-                .totalTucsActiv(tucRepository.countByEstado(1))
-                .totalPersonasActiv(personaRepository.countByEstado(1))
-                .totalAseguradorasActiv(aseguradoraRepository.countByEstado(1))
-                .totalEmpadronamientosActiv(empadronamientoRepository.countByEstado(1))
-                .totalVehiculosSegurosActiv(vehiculoSeguroRepository.countByEstado(1))
+                .totalVehiculosActiv(conteos.get("Vehículos")[0])
+                .totalConductoresActiv(conteos.get("Conductores")[0])
+                .totalAsociacionesActiv(conteos.get("Asociaciones")[0])
+                .totalTucsActiv(conteos.get("TUC")[0])
+                .totalPersonasActiv(conteos.get("Personas")[0])
+                .totalAseguradorasActiv(conteos.get("Aseguradoras")[0])
+                .totalEmpadronamientosActiv(conteos.get("Empadronamientos")[0])
+                .totalVehiculosSegurosActiv(conteos.get("Seguros")[0])
                 .build();
     }
 
@@ -73,9 +74,7 @@ public class ReporteService {
         YearMonth mesActual = YearMonth.from(hoy);
         YearMonth primerMes = mesActual.minusMonths(11);
         LocalDateTime desde = primerMes.atDay(1).atStartOfDay();
-        Map<String, Long> conteoPorMes = new HashMap<>();
-        vehiculoRepository.contarRegistrosPorMes(desde).forEach(fila ->
-                conteoPorMes.put(String.valueOf(fila[0]), ((Number) fila[1]).longValue()));
+        Map<String, Long> conteoPorMes = obtenerRegistrosPorMes(desde);
         DateTimeFormatter formatoMes = DateTimeFormatter.ofPattern("MMM yyyy", new Locale("es", "PE"));
         List<RegistroMensualDto> registrosPorMes = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
@@ -88,28 +87,10 @@ public class ReporteService {
                     .build());
         }
 
-        long activos = vehiculoRepository.countByEstado(1)
-                + conductorRepository.countByEstado(1)
-                + asociacionRepository.countByEstado(1)
-                + tucRepository.countByEstado(1)
-                + personaRepository.countByEstado(1)
-                + aseguradoraRepository.countByEstado(1)
-                + empadronamientoRepository.countByEstado(1)
-                + vehiculoSeguroRepository.countByEstado(1);
-
-        long inactivos = vehiculoRepository.countByEstado(0)
-                + conductorRepository.countByEstado(0)
-                + asociacionRepository.countByEstado(0)
-                + tucRepository.countByEstado(0)
-                + personaRepository.countByEstado(0)
-                + aseguradoraRepository.countByEstado(0)
-                + empadronamientoRepository.countByEstado(0)
-                + vehiculoSeguroRepository.countByEstado(0);
-
-        long total = vehiculoRepository.count() + conductorRepository.count()
-                + asociacionRepository.count() + tucRepository.count()
-                + personaRepository.count() + aseguradoraRepository.count()
-                + empadronamientoRepository.count() + vehiculoSeguroRepository.count();
+        Map<String, long[]> conteos = obtenerConteosModulos();
+        long activos = conteos.values().stream().mapToLong(v -> v[0]).sum();
+        long inactivos = conteos.values().stream().mapToLong(v -> v[1]).sum();
+        long total = conteos.values().stream().mapToLong(v -> v[2]).sum();
 
         return DashboardAnaliticoDto.builder()
                 .totalRegistros(total)
@@ -123,16 +104,96 @@ public class ReporteService {
                 .segurosVencidos(vehiculoSeguroRepository.contarVencidos(1, hoy))
                 .vehiculosPorAsociacion(empadronamientoRepository.obtenerDistribucionPorAsociacion())
                 .registrosPorMes(registrosPorMes)
-                .comparacionModulos(Arrays.asList(
-                        ComparacionModuloDto.builder().modulo("Vehículos").activos(vehiculoRepository.countByEstado(1)).inactivos(vehiculoRepository.countByEstado(0)).build(),
-                        ComparacionModuloDto.builder().modulo("Conductores").activos(conductorRepository.countByEstado(1)).inactivos(conductorRepository.countByEstado(0)).build(),
-                        ComparacionModuloDto.builder().modulo("Asociaciones").activos(asociacionRepository.countByEstado(1)).inactivos(asociacionRepository.countByEstado(0)).build(),
-                        ComparacionModuloDto.builder().modulo("TUC").activos(tucRepository.countByEstado(1)).inactivos(tucRepository.countByEstado(0)).build(),
-                        ComparacionModuloDto.builder().modulo("Personas").activos(personaRepository.countByEstado(1)).inactivos(personaRepository.countByEstado(0)).build(),
-                        ComparacionModuloDto.builder().modulo("Aseguradoras").activos(aseguradoraRepository.countByEstado(1)).inactivos(aseguradoraRepository.countByEstado(0)).build(),
-                        ComparacionModuloDto.builder().modulo("Empadronamientos").activos(empadronamientoRepository.countByEstado(1)).inactivos(empadronamientoRepository.countByEstado(0)).build(),
-                        ComparacionModuloDto.builder().modulo("Seguros").activos(vehiculoSeguroRepository.countByEstado(1)).inactivos(vehiculoSeguroRepository.countByEstado(0)).build()
-                ))
+                .comparacionModulos(construirComparacion(conteos))
+                .build();
+    }
+
+    /**
+     * Obtiene totales, activos e inactivos de los ocho módulos en una sola consulta.
+     * Evita repetir COUNT(*)/COUNT_BY_ESTADO en cada indicador del dashboard.
+     */
+    private Map<String, long[]> obtenerConteosModulos() {
+        String sql = """
+                SELECT 'Vehículos' modulo,
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0) activos,
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0) inactivos,
+                       COUNT(*) total FROM vehiculos
+                UNION ALL SELECT 'Conductores',
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0), COUNT(*) FROM conductores
+                UNION ALL SELECT 'Asociaciones',
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0), COUNT(*) FROM asociaciones
+                UNION ALL SELECT 'TUC',
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0), COUNT(*) FROM tuc
+                UNION ALL SELECT 'Personas',
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0), COUNT(*) FROM personas
+                UNION ALL SELECT 'Aseguradoras',
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0), COUNT(*) FROM aseguradoras
+                UNION ALL SELECT 'Empadronamientos',
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0), COUNT(*) FROM empadronamientos
+                UNION ALL SELECT 'Seguros',
+                       COALESCE(SUM(CASE WHEN estado = 1 THEN 1 ELSE 0 END), 0),
+                       COALESCE(SUM(CASE WHEN estado = 0 THEN 1 ELSE 0 END), 0), COUNT(*) FROM vehiculo_seguros
+                """;
+        Map<String, long[]> resultado = new HashMap<>();
+        jdbcTemplate.queryForList(sql).forEach(fila -> resultado.put(
+                String.valueOf(fila.get("modulo")),
+                new long[] {
+                        ((Number) fila.get("activos")).longValue(),
+                        ((Number) fila.get("inactivos")).longValue(),
+                        ((Number) fila.get("total")).longValue()
+                }));
+        return resultado;
+    }
+
+    /** Agrega los registros de los ocho módulos por mes en una única consulta. */
+    private Map<String, Long> obtenerRegistrosPorMes(LocalDateTime desde) {
+        String sql = """
+                SELECT periodo, SUM(cantidad) cantidad
+                FROM (
+                    SELECT DATE_FORMAT(fecha_creacion, '%Y-%m') periodo, COUNT(*) cantidad
+                    FROM vehiculos WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                    UNION ALL SELECT DATE_FORMAT(fecha_creacion, '%Y-%m'), COUNT(*)
+                    FROM conductores WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                    UNION ALL SELECT DATE_FORMAT(fecha_creacion, '%Y-%m'), COUNT(*)
+                    FROM asociaciones WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                    UNION ALL SELECT DATE_FORMAT(fecha_creacion, '%Y-%m'), COUNT(*)
+                    FROM tuc WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                    UNION ALL SELECT DATE_FORMAT(fecha_creacion, '%Y-%m'), COUNT(*)
+                    FROM personas WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                    UNION ALL SELECT DATE_FORMAT(fecha_creacion, '%Y-%m'), COUNT(*)
+                    FROM aseguradoras WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                    UNION ALL SELECT DATE_FORMAT(fecha_creacion, '%Y-%m'), COUNT(*)
+                    FROM empadronamientos WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                    UNION ALL SELECT DATE_FORMAT(fecha_creacion, '%Y-%m'), COUNT(*)
+                    FROM vehiculo_seguros WHERE fecha_creacion >= ? GROUP BY DATE_FORMAT(fecha_creacion, '%Y-%m')
+                ) registros
+                GROUP BY periodo
+                """;
+        Timestamp inicio = Timestamp.valueOf(desde);
+        List<Map<String, Object>> filas = jdbcTemplate.queryForList(sql,
+                inicio, inicio, inicio, inicio, inicio, inicio, inicio, inicio);
+        Map<String, Long> resultado = new HashMap<>();
+        filas.forEach(fila -> resultado.put(String.valueOf(fila.get("periodo")),
+                ((Number) fila.get("cantidad")).longValue()));
+        return resultado;
+    }
+
+    private List<ComparacionModuloDto> construirComparacion(Map<String, long[]> conteos) {
+        List<String> modulos = Arrays.asList("Vehículos", "Conductores", "Asociaciones", "TUC",
+                "Personas", "Aseguradoras", "Empadronamientos", "Seguros");
+        return modulos.stream().map(modulo -> {
+            long[] valores = conteos.getOrDefault(modulo, new long[] {0L, 0L, 0L});
+            return ComparacionModuloDto.builder()
+                    .modulo(modulo).activos(valores[0]).inactivos(valores[1]).build();
+        }).collect(Collectors.toList());
+    }
+
                 .build();
     }
 
