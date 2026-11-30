@@ -16,22 +16,21 @@ import java.util.Optional;
 public interface VehiculoSeguroRepository extends JpaRepository<VehiculoSeguro, Long> {
 
     Optional<VehiculoSeguro> findByVehiculo_IdVehiAndEstado(Long idVehiculo, Integer estado);
-
     Optional<VehiculoSeguro> findByNumPoliza(String numPoliza);
-
     List<VehiculoSeguro> findByAseguradora_IdAseg(Long idAseg);
-
     long countByEstado(Integer estado);
+
+    @Query("SELECT COUNT(s) FROM VehiculoSeguro s WHERE s.estado = :estado AND s.fecha_vigencia_hasta BETWEEN :desde AND :hasta")
+    long contarPorVencer(@Param("estado") Integer estado, @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    @Query("SELECT COUNT(s) FROM VehiculoSeguro s WHERE s.estado = :estado AND s.fecha_vigencia_hasta < :hoy")
+    long contarVencidos(@Param("estado") Integer estado, @Param("hoy") LocalDate hoy);
 
     @Modifying
     @Query("UPDATE VehiculoSeguro s SET s.estado_vencimiento = 'Vencido' " +
             "WHERE s.fecha_vigencia_hasta < :fechaHoy " +
-            "AND s.estado_vencimiento = 'No Vencido' " +
-            "AND s.estado = 1")
+            "AND s.estado_vencimiento = 'No Vencido' AND s.estado = 1")
     int actualizarSegurosVencidos(@Param("fechaHoy") LocalDate fechaHoy);
-
-    // --- QUERIES OPTIMIZADAS CON @EntityGraph ---
-    // Carga Aseguradora y Vehículo de golpe para evitar el N+1 Query Problem
 
     @EntityGraph(attributePaths = {"aseguradora", "vehiculo"})
     @Query("SELECT s FROM VehiculoSeguro s")
@@ -45,7 +44,6 @@ public interface VehiculoSeguroRepository extends JpaRepository<VehiculoSeguro, 
     @Query("SELECT s FROM VehiculoSeguro s WHERE s.estado = :estado")
     Page<VehiculoSeguro> findByEstadoOptimizado(@Param("estado") Integer estado, Pageable pageable);
 
-    // Búsqueda por Nro de Póliza, Placa del Vehículo o Nombre de Aseguradora
     @EntityGraph(attributePaths = {"aseguradora", "vehiculo"})
     @Query("SELECT s FROM VehiculoSeguro s WHERE s.numPoliza LIKE %:term% OR s.vehiculo.placa LIKE %:term% OR s.aseguradora.aseguradora LIKE %:term%")
     Page<VehiculoSeguro> buscarPorTermino(@Param("term") String term, Pageable pageable);
