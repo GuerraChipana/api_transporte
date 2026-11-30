@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -19,6 +20,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReporteController {
 
     private final ReporteService reporteService;
+
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/dashboard/cache/refresh")
+    public ResponseEntity<Void> refrescarCacheDashboard() {
+        reporteService.invalidarCacheDashboard();
+        return ResponseEntity.noContent().build();
+    }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/dashboard")
