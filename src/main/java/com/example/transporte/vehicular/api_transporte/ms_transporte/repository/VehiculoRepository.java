@@ -49,4 +49,17 @@ public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
        @EntityGraph(attributePaths = {"propietario1", "propietario2"})
        @Query("SELECT v FROM Vehiculo v WHERE v.estado = :estado")
        Page<Vehiculo> findByEstadoOptimizado(@Param("estado") Integer estado, Pageable pageable);
+       @Query(value = "SELECT DATE_FORMAT(registros.fecha_creacion, '%Y-%m') AS periodo, COUNT(*) AS cantidad " +
+              "FROM (" +
+              " SELECT fecha_creacion FROM vehiculos WHERE fecha_creacion >= :desde " +
+              " UNION ALL SELECT fecha_creacion FROM personas WHERE fecha_creacion >= :desde " +
+              " UNION ALL SELECT fecha_creacion FROM conductores WHERE fecha_creacion >= :desde " +
+              " UNION ALL SELECT fecha_creacion FROM asociaciones WHERE fecha_creacion >= :desde " +
+              " UNION ALL SELECT fecha_creacion FROM empadronamientos WHERE fecha_creacion >= :desde " +
+              " UNION ALL SELECT fecha_creacion FROM tuc WHERE fecha_creacion >= :desde " +
+              " UNION ALL SELECT fecha_creacion FROM aseguradoras WHERE fecha_creacion >= :desde " +
+              " UNION ALL SELECT fecha_creacion FROM vehiculo_seguros WHERE fecha_creacion >= :desde " +
+              ") registros GROUP BY DATE_FORMAT(registros.fecha_creacion, '%Y-%m') ORDER BY periodo", nativeQuery = true)
+       java.util.List<Object[]> contarRegistrosPorMes(@Param("desde") java.time.LocalDateTime desde);
+
 }
