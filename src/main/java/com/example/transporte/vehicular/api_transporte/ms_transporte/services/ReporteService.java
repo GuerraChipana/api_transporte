@@ -12,6 +12,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +45,7 @@ public class ReporteService {
     private final VehiculoSeguroRepository vehiculoSeguroRepository;
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "dashboardResumen")
     public DashboardResumenDto obtenerResumenDashboard() {
         return DashboardResumenDto.builder()
                 .totalVehiculosActiv(vehiculoRepository.countByEstado(1))
@@ -58,6 +60,7 @@ public class ReporteService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "dashboardAnalitico")
     public DashboardAnaliticoDto obtenerDashboardAnalitico() {
         LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
         LocalDate limite = hoy.plusDays(30);
