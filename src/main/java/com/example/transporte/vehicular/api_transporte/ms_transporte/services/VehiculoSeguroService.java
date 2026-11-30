@@ -14,6 +14,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoSeguroRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -74,6 +75,7 @@ public class VehiculoSeguroService {
     // --- MÉTODOS DE ESCRITURA (CREAR, ACTUALIZAR, ESTADO) ---
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoVehiSeguResponse crearVehiSeguro(DtoVehiSeguResquest dto) {
         if (dto.getNumPoliza() != null && !dto.getNumPoliza().isEmpty()) {
             if (vSeguroRepo.findByNumPoliza(dto.getNumPoliza()).isPresent()) {
@@ -103,6 +105,7 @@ public class VehiculoSeguroService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoVehiSeguResponse actualizarVehiSeguro(Long id, DtoVehiSeguResquest dto) {
         VehiculoSeguro seguroActual = vSeguroRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Seguro no encontrado"));
@@ -148,6 +151,7 @@ public class VehiculoSeguroService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoVehiSeguResponse cambiarEstado(Long id, DTOCambioEstado dto) {
         VehiculoSeguro seguro = vSeguroRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Seguro no encontrado"));
