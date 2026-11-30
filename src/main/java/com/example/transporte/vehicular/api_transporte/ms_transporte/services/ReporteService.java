@@ -92,6 +92,7 @@ public class ReporteService {
         }
 
         Map<String, long[]> conteos = obtenerConteosModulos();
+        Map<String, Object> vigencias = obtenerConteosVigencias(hoy, limite);
         long activos = conteos.values().stream().mapToLong(v -> v[0]).sum();
         long inactivos = conteos.values().stream().mapToLong(v -> v[1]).sum();
         long total = conteos.values().stream().mapToLong(v -> v[2]).sum();
@@ -100,16 +101,38 @@ public class ReporteService {
                 .totalRegistros(total)
                 .totalActivos(activos)
                 .totalInactivos(inactivos)
-                .conductoresLicenciaVigente(conductorRepository.contarLicenciasVigentes(1, hoy))
-                .conductoresLicenciaVencida(conductorRepository.contarLicenciasVencidas(1, hoy))
-                .tucsPorVencer30Dias(tucRepository.contarPorVencer(1, hoy, limite))
-                .tucsVencidos(tucRepository.contarVencidos(1, hoy))
-                .segurosPorVencer30Dias(vehiculoSeguroRepository.contarPorVencer(1, hoy, limite))
-                .segurosVencidos(vehiculoSeguroRepository.contarVencidos(1, hoy))
+                .conductoresLicenciaVigente(numero(vigencias, "conductores_licencia_vigente"))
+                .conductoresLicenciaVencida(numero(vigencias, "conductores_licencia_vencida"))
+                .tucsPorVencer30Dias(numero(vigencias, "tuc_por_vencer"))
+                .tucsVencidos(numero(vigencias, "tuc_vencidos"))
+                .segurosPorVencer30Dias(numero(vigencias, "seguros_por_vencer"))
+                .segurosVencidos(numero(vigencias, "seguros_vencidos"))
                 .vehiculosPorAsociacion(empadronamientoRepository.obtenerDistribucionPorAsociacion())
                 .registrosPorMes(registrosPorMes)
                 .comparacionModulos(construirComparacion(conteos))
                 .build();
+    }
+
+    /**
+     * Consolida los seis indicadores de vigencia en una sola ida a MySQL.
+     * Conserva los mismos límites de fecha usados por los repositorios.
+     */
+    private Map<String, Object> obtenerConteosVigencias(LocalDate hoy, LocalDate limite) {
+        String sql = """
+                SELECT
+                  (SELECT COUNT(*) FROM conductores WHERE estado = 1 AND fecha_hasta >= ?) conductores_licencia_vigente,
+                  (SELECT COUNT(*) FROM conductores WHERE estado = 1 AND fecha_hasta < ?) conductores_licencia_vencida,
+                  (SELECT COUNT(*) FROM tuc WHERE estado = 1 AND fecha_hasta BETWEEN ? AND ?) tuc_por_vencer,
+                  (SELECT COUNT(*) FROM tuc WHERE estado = 1 AND fecha_hasta < ?) tuc_vencidos,
+                  (SELECT COUNT(*) FROM vehiculo_seguros WHERE estado = 1 AND fecha_vigencia_hasta BETWEEN ? AND ?) seguros_por_vencer,
+                  (SELECT COUNT(*) FROM vehiculo_seguros WHERE estado = 1 AND fecha_vigencia_hasta < ?) seguros_vencidos
+                """;
+        return jdbcTemplate.queryForMap(sql, hoy, hoy, hoy, limite, hoy, hoy, limite, hoy);
+    }
+
+    private Long numero(Map<String, Object> valores, String clave) {
+        Object valor = valores.get(clave);
+        return valor instanceof Number ? ((Number) valor).longValue() : 0L;
     }
 
     /**
