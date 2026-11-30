@@ -12,6 +12,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.PersonaRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,7 @@ public class ConductorService {
 
     // --- 3. CREAR (Incluye asignación de vehículos) ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoConductorResponse crear(DtoConductorRequest dto) {
         Persona persona = personaRepo.findById(dto.getIdPers())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada"));
@@ -77,6 +79,7 @@ public class ConductorService {
 
     // --- 4. ACTUALIZAR (Incluye reemplazo de vehículos) ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoConductorResponse actualizar(Long id, DtoConductorRequest dto) {
         Conductor c = conductorRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Conductor no encontrado"));
@@ -125,6 +128,7 @@ public class ConductorService {
 
     // --- 5. CAMBIAR ESTADO ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoConductorResponse cambiarEstado(Long id, DTOCambioEstado dto) {
         Conductor c = conductorRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Conductor no encontrado"));
