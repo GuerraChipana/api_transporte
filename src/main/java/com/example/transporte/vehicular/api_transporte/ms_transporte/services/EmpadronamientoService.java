@@ -15,6 +15,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.TucRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -75,6 +76,7 @@ public class EmpadronamientoService {
     // --- MÉTODOS DE ESCRITURA Y VALIDACIONES (MANTENIDOS) ---
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoEmpadronamientoResponse crearEmpad(DtoEmpadronamientoRequest dto) {
         validarNumeroPadron(dto.getNumEmpadronamiento(), null);
         Vehiculo vehiculo = validarYObtenerVehiculo(dto.getIdVehiculo(), null);
@@ -90,6 +92,7 @@ public class EmpadronamientoService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoEmpadronamientoResponse actualizarEmpad(Long id, DtoEmpadronamientoRequest dto) {
         Empadronamiento empaActual = empaRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado con ID: " + id));
@@ -121,6 +124,7 @@ public class EmpadronamientoService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoEmpadronamientoResponse cambiarEstado(Long id, DTOCambioEstado dto) {
         Empadronamiento empa = empaRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado"));
