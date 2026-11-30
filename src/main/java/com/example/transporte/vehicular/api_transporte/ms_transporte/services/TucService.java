@@ -12,6 +12,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.enti
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.EmpadronamientoRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.TucRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -66,6 +67,7 @@ public class TucService {
     // --- MÉTODOS ORIGINALES MANTENIDOS ---
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoTucResponse crearTuc(DtoTucRequest dto) {
         validarUnicidadTuc(dto.getNumTuc(), dto.getAnoTuc());
         Empadronamiento empa = validarYObtenerEmpadronamiento(dto.getIdEmpa());
@@ -81,6 +83,7 @@ public class TucService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoTucResponse actualizarTuc(Long id, DtoTucRequest dto) {
         Tuc tucActual = tucRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("TUC no encontrado con ID: " + id));
@@ -115,6 +118,7 @@ public class TucService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoTucResponse cambiarEstado(Long id, DTOCambioEstado dto) {
         Tuc tuc = tucRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("TUC no encontrado"));
