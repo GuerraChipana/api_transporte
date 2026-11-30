@@ -11,6 +11,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -99,6 +100,7 @@ public class PersonaService {
 
     // --- 2. CREAR PERSONA ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public PersonaResponseDto crearPersona(PersonaDto dto) {
         if (personaRepository.existsByDni(dto.getDni())) {
             throw new NegocioException("Ya existe una persona con el DNI " + dto.getDni());
@@ -133,6 +135,7 @@ public class PersonaService {
 
     // --- 3. ACTUALIZAR PERSONA ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public PersonaResponseDto actualizarPersona(Long id, PersonaDto dto) {
         Persona persona = personaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada con ID: " + id));
@@ -196,6 +199,7 @@ public class PersonaService {
 
     // --- 6. CAMBIAR ESTADO ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public PersonaResponseDto cambiarEstado(Long id, DTOCambioEstado dto) {
         Persona persona = personaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Persona no encontrada"));
