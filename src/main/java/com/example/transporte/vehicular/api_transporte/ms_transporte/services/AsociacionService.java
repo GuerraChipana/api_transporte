@@ -12,7 +12,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.entity.Asociacion;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.AsociacionRepository;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -47,6 +47,7 @@ public class AsociacionService {
         return DtoAsociacionResponse.fromEntity(asociacion2);
     }
 
+    @Transactional(readOnly = true)
     public List<DtoAsociacionResponse> listar() {
         return asociRepo.findAll()
                 .stream()
@@ -54,6 +55,7 @@ public class AsociacionService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public DtoAsociacionResponse obtenerPorId(Long id) {
         return asociRepo.findById(id)
                 .map(DtoAsociacionResponse::fromEntity)

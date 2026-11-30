@@ -5,7 +5,11 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.VehiculoService;
+
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import org.apache.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,7 +29,9 @@ public class VehiculoController {
     public ResponseEntity<VehiculoResponseDto> crear(
             @ModelAttribute VehiculoDto dto,
             @RequestParam(value = "imagen", required = false) MultipartFile file) {
-        return ResponseEntity.ok(vehiculoService.crearVehiculo(dto, file));
+        return ResponseEntity
+                .status(HttpStatus.SC_CREATED)
+                .body(vehiculoService.crearVehiculo(dto, file));
     }
 
     // 2. LISTAR TODOS CON PAGINACIÓN
@@ -78,7 +84,7 @@ public class VehiculoController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<VehiculoResponseDto> actualizar(
             @PathVariable Long id,
-            @ModelAttribute VehiculoDto dto, // Recibe campos sueltos (placa, color...)
+            @Valid @ModelAttribute VehiculoDto dto, // Recibe campos sueltos (placa, color...)
             @RequestParam(value = "imagen", required = false) MultipartFile file // Imagen opcional
     ) {
         return ResponseEntity.ok(vehiculoService.actualizarVehiculo(id, dto, file));
@@ -87,7 +93,9 @@ public class VehiculoController {
     // 8. CAMBIO DE ESTADO
     @PatchMapping("/{id}/estado")
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
-    public ResponseEntity<VehiculoResponseDto> cambiarEstado(@PathVariable Long id, @RequestBody DTOCambioEstado dto) {
+    public ResponseEntity<VehiculoResponseDto> cambiarEstado(
+            @PathVariable Long id,
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(vehiculoService.cambiarEstado(id, dto));
     }
 

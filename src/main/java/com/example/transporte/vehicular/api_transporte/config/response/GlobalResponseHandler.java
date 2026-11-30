@@ -11,11 +11,12 @@ import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
-@RestControllerAdvice(basePackages = "com.example.transporte.vehicular._transporte")
+@RestControllerAdvice(basePackages = "com.example.transporte.vehicular.api_transporte")
 @RequiredArgsConstructor
 public class GlobalResponseHandler implements ResponseBodyAdvice<Object> {
 
-    // ObjectMapper inyectado como bean singleton en lugar de instanciarse por request
+    // ObjectMapper inyectado como bean singleton en lugar de instanciarse por
+    // request
     private final ObjectMapper objectMapper;
 
     @Override
@@ -28,7 +29,8 @@ public class GlobalResponseHandler implements ResponseBodyAdvice<Object> {
             Class<? extends HttpMessageConverter<?>> selectedConverterType,
             ServerHttpRequest request, ServerHttpResponse response) {
 
-        // 1. Si ya es de tipo ApiResponse (como los Errores que acabamos de hacer), no lo tocamos
+        // 1. Si ya es de tipo ApiResponse (como los Errores que acabamos de hacer), no
+        // lo tocamos
         if (body instanceof ApiResponse) {
             return body;
         }
@@ -47,8 +49,8 @@ public class GlobalResponseHandler implements ResponseBodyAdvice<Object> {
             }
         }
 
-        // 4. Para todo lo demás (Tus Listas, tu Login, tus DTOs), lo envuelve como ÉXITO
+        // 4. Para todo lo demás (Tus Listas, tu Login, tus DTOs), lo envuelve como
+        // ÉXITO
         return new ApiResponse<Object>(true, body);
     }
 }
-

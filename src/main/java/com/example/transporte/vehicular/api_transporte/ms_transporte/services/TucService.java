@@ -2,6 +2,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
+import com.example.transporte.vehicular.api_transporte.config.util.PaginacionUtil;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.tuc.DtoTucRequest;
@@ -30,35 +31,35 @@ public class TucService {
 
     @Transactional
     public PaginaResponse<DtoTucResponse> listarPaginado(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoTucResponse> page = tucRepo.findAllOptimizado(
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
-        ).map(DtoTucResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))).map(DtoTucResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoTucResponse> listarActivosPaginado(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoTucResponse> page = tucRepo.findAllActivosOptimizado(
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
-        ).map(DtoTucResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))).map(DtoTucResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoTucResponse> buscarPaginado(String termino, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoTucResponse> page = tucRepo.buscarPorTermino(
                 termino,
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
-        ).map(DtoTucResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))).map(DtoTucResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoTucResponse> listarPorEstadoPaginado(Integer estado, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoTucResponse> page = tucRepo.findByEstadoOptimizado(
                 estado,
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))
-        ).map(DtoTucResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idTuc"))).map(DtoTucResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 

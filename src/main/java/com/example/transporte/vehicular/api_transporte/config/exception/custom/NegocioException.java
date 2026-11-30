@@ -1,5 +1,7 @@
 package com.example.transporte.vehicular.api_transporte.config.exception.custom;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
@@ -26,4 +28,24 @@ public class NegocioException extends RuntimeException {
         super(message);
         this.status = HttpStatus.BAD_REQUEST; // <--- Valor por defecto
     }
+private Pageable crearPageable(int pagina, int tamano) {
+
+    if (pagina < 0) {
+        throw new NegocioException(
+            "La página no puede ser negativa",
+            HttpStatus.BAD_REQUEST
+        );
+    }
+
+    if (tamano < 1 || tamano > 100) {
+        throw new NegocioException(
+            "El tamaño debe estar entre 1 y 100",
+            HttpStatus.BAD_REQUEST
+        );
+    }
+
+    return PageRequest.of(pagina, tamano);
+}
+
+    
 }

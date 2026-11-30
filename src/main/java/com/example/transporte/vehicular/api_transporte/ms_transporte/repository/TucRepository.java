@@ -17,23 +17,22 @@ import java.util.Optional;
 
 public interface TucRepository extends JpaRepository<Tuc, Long> {
 
-    // @Modifying: Indica que esta query va a CAMBIAR datos, no solo leerlos.
-    // @Transactional: Asegura que si falla a la mitad, no haga cambios parciales.
     @Modifying
     @Transactional
     @Query("UPDATE Tuc t SET t.estado_vigencia = :vencido WHERE t.fecha_hasta < :hoy AND t.estado_vigencia = :noVencido")
     int actualizarTucsVencidos(LocalDate hoy, EstadoVigencia vencido, EstadoVigencia noVencido);
 
     boolean existsByNumTucAndAnoTuc(Long numTuc, Year anoTuc);
-
     boolean existsByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
-
     long countByEstado(Integer estado);
 
-    Optional<Tuc> findByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
+    @Query("SELECT COUNT(t) FROM Tuc t WHERE t.estado = :estado AND t.fecha_hasta BETWEEN :desde AND :hasta")
+    long contarPorVencer(@Param("estado") Integer estado, @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 
-    // --- QUERIES OPTIMIZADAS CON @EntityGraph ---
-    // Trae el TUC, su Empadronamiento y el Vehículo en 1 sola consulta
+    @Query("SELECT COUNT(t) FROM Tuc t WHERE t.estado = :estado AND t.fecha_hasta < :hoy")
+    long contarVencidos(@Param("estado") Integer estado, @Param("hoy") LocalDate hoy);
+
+    Optional<Tuc> findByEmpadronamiento_IdEmpaAndEstado(Long idEmpa, Integer estado);
 
     @EntityGraph(attributePaths = {"empadronamiento", "empadronamiento.vehiculo"})
     @Query("SELECT t FROM Tuc t")
@@ -47,7 +46,6 @@ public interface TucRepository extends JpaRepository<Tuc, Long> {
     @Query("SELECT t FROM Tuc t WHERE t.estado = :estado")
     Page<Tuc> findByEstadoOptimizado(@Param("estado") Integer estado, Pageable pageable);
 
-    // Buscar por Nro de TUC o Placa del Vehículo asociado
     @EntityGraph(attributePaths = {"empadronamiento", "empadronamiento.vehiculo"})
     @Query("SELECT t FROM Tuc t WHERE CAST(t.numTuc AS string) LIKE %:term% OR t.empadronamiento.vehiculo.placa LIKE %:term%")
     Page<Tuc> buscarPorTermino(@Param("term") String term, Pageable pageable);

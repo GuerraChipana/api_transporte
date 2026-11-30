@@ -2,6 +2,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.RecursoNoEncontradoException;
+import com.example.transporte.vehicular.api_transporte.config.util.PaginacionUtil;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.DTOCambioEstado;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.comunes.PaginaResponse;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.empadronamiento.DtoEmpadronamientoRequest;
@@ -35,35 +36,39 @@ public class EmpadronamientoService {
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> listarPaginado(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoEmpadronamientoResponse> page = empaRepo.findAllOptimizado(
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa"))
-        ).map(DtoEmpadronamientoResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa")))
+                .map(DtoEmpadronamientoResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> listarActivosPaginado(int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoEmpadronamientoResponse> page = empaRepo.findAllActivosOptimizado(
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa"))
-        ).map(DtoEmpadronamientoResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa")))
+                .map(DtoEmpadronamientoResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> buscarPaginado(String termino, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoEmpadronamientoResponse> page = empaRepo.buscarPorTermino(
                 termino,
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa"))
-        ).map(DtoEmpadronamientoResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa")))
+                .map(DtoEmpadronamientoResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
     @Transactional(readOnly = true)
     public PaginaResponse<DtoEmpadronamientoResponse> listarPorEstadoPaginado(Integer estado, int pagina, int tamano) {
+        PaginacionUtil.validar(pagina, tamano);
         Page<DtoEmpadronamientoResponse> page = empaRepo.findByEstadoOptimizado(
                 estado,
-                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa"))
-        ).map(DtoEmpadronamientoResponse::fromEntity);
+                PageRequest.of(pagina, tamano, Sort.by(Sort.Direction.ASC, "idEmpa")))
+                .map(DtoEmpadronamientoResponse::fromEntity);
         return new PaginaResponse<>(page);
     }
 
@@ -89,7 +94,8 @@ public class EmpadronamientoService {
         Empadronamiento empaActual = empaRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Empadronamiento no encontrado con ID: " + id));
 
-        if (dto.getNumEmpadronamiento() != null && !dto.getNumEmpadronamiento().equals(empaActual.getNumEmpadronamiento())) {
+        if (dto.getNumEmpadronamiento() != null
+                && !dto.getNumEmpadronamiento().equals(empaActual.getNumEmpadronamiento())) {
             validarNumeroPadron(dto.getNumEmpadronamiento(), id);
             empaActual.setNumEmpadronamiento(dto.getNumEmpadronamiento());
         }
@@ -125,7 +131,8 @@ public class EmpadronamientoService {
             }
             boolean tieneTucActivo = tucRepo.existsByEmpadronamiento_IdEmpaAndEstado(id, 1);
             if (tieneTucActivo) {
-                throw new NegocioException("No se puede dar de baja el empadronamiento porque tiene un TUC activo asociado. Primero debe anular o dar de baja el TUC correspondiente.");
+                throw new NegocioException(
+                        "No se puede dar de baja el empadronamiento porque tiene un TUC activo asociado. Primero debe anular o dar de baja el TUC correspondiente.");
             }
         }
 
@@ -143,7 +150,8 @@ public class EmpadronamientoService {
                 return;
             }
             String placa = ocupado.get().getVehiculo().getPlaca();
-            throw new NegocioException("El N° de Padrón " + nEmpadronamiento + " ya está activo y pertenece al vehículo con placa: " + placa);
+            throw new NegocioException("El N° de Padrón " + nEmpadronamiento
+                    + " ya está activo y pertenece al vehículo con placa: " + placa);
         }
     }
 
@@ -168,7 +176,8 @@ public class EmpadronamientoService {
 
     private Asociacion validarYObtenerAsociacion(Long idAsociacion) {
         Asociacion a = asociacionRepo.findById(idAsociacion)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Asociación no encontrada con ID: " + idAsociacion));
+                .orElseThrow(
+                        () -> new RecursoNoEncontradoException("Asociación no encontrada con ID: " + idAsociacion));
 
         if (a.getEstado() == 0) {
             throw new NegocioException("La asociación " + a.getNombre() + " está inactiva.");

@@ -7,6 +7,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.services.PersonaService;
 import com.example.transporte.vehicular.api_transporte.security.UserDetailsImpl;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,7 +41,7 @@ public class PersonaController {
     public ResponseEntity<PersonaResponseDto> crear(@RequestBody @jakarta.validation.Valid PersonaDto dto) {
         return new ResponseEntity<>(personaService.crearPersona(dto), HttpStatus.CREATED);
     }
-    
+
     // 3. LISTAR TODAS
     @GetMapping
     @PreAuthorize("isAuthenticated()")
@@ -53,7 +54,7 @@ public class PersonaController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<PersonaResponseDto> actualizar(
             @PathVariable Long id,
-            @RequestBody PersonaDto dto) {
+            @Valid @RequestBody PersonaDto dto) {
         return ResponseEntity.ok(personaService.actualizarPersona(id, dto));
     }
 
@@ -69,7 +70,7 @@ public class PersonaController {
     @PreAuthorize("hasAnyRole('superadministrador', 'administrador')")
     public ResponseEntity<PersonaResponseDto> cambiarEstado(
             @PathVariable Long id,
-            @RequestBody DTOCambioEstado dto) {
+            @Valid @RequestBody DTOCambioEstado dto) {
         return ResponseEntity.ok(personaService.cambiarEstado(id, dto));
     }
 }
