@@ -18,4 +18,5 @@ public class DashboardAnaliticoDto {
     private Long segurosVencidos;
     private List<DistribucionAsociacionDto> vehiculosPorAsociacion;
     private List<ComparacionModuloDto> comparacionModulos;
+    private List<RegistroMensualDto> registrosPorMes;
 }
