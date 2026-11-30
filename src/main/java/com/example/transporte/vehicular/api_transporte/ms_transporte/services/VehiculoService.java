@@ -12,6 +12,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.enti
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.PersonaRepository;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.VehiculoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -60,6 +61,7 @@ public class VehiculoService {
 
     // --- CREAR VEHÍCULO ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public VehiculoResponseDto crearVehiculo(VehiculoDto dto, MultipartFile imagen) {
 
         // 1. Validaciones de Duplicados (Placa, Motor, Tarjeta)
@@ -181,6 +183,7 @@ public class VehiculoService {
 
     // --- 4. ACTUALIZAR VEHÍCULO ---
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public VehiculoResponseDto actualizarVehiculo(Long id, VehiculoDto dto, MultipartFile nuevaImagen) {
 
         // 1. Buscar Vehículo existente
@@ -291,6 +294,7 @@ public class VehiculoService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public VehiculoResponseDto cambiarEstado(Long id, DTOCambioEstado dto) {
 
         Vehiculo vehiculo = vehiculoRepository.findById(id)
