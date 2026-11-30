@@ -12,7 +12,8 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos.vehiculo.VehiculoResponseDto;
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;\nimport org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +27,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.time.ZoneId;\nimport java.sql.Timestamp;
+import java.time.ZoneId;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Arrays;
 import java.util.function.Function;
@@ -36,7 +38,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ReporteService {
 
-    private final JdbcTemplate jdbcTemplate;\n\n    private final VehiculoRepository vehiculoRepository;
+    private final JdbcTemplate jdbcTemplate;
+
+    private final VehiculoRepository vehiculoRepository;
     private final ConductorRepository conductorRepository;
     private final AsociacionRepository asociacionRepository;
     private final TucRepository tucRepository;
