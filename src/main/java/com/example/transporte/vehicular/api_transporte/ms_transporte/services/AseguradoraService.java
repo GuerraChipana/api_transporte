@@ -2,6 +2,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
@@ -22,6 +23,7 @@ public class AseguradoraService {
     private final AseguradoraRepository aseguRepo;
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoAseguradaResponse crearAseg(DtoAseguradora dto) {
 
         if (aseguRepo.existsByAseguradora(dto.getAseguradora())) {
@@ -37,6 +39,7 @@ public class AseguradoraService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoAseguradaResponse actualizarAseg(Long id, DtoAseguradora dto) {
         Aseguradora aseguradora = aseguRepo.findById(id)
                 .orElseThrow(() -> new NegocioException("No se encontró la aseguradora con ID: " + id));
@@ -61,6 +64,7 @@ public class AseguradoraService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoAseguradaResponse cambiarEstado(Long id, DTOCambioEstado dto) {
         Aseguradora aseguradora = aseguRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Aseguradora no encontrada"));
