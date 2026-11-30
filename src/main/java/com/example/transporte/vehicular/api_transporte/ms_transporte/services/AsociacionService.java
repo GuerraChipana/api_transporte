@@ -2,6 +2,7 @@ package com.example.transporte.vehicular.api_transporte.ms_transporte.services;
 
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import com.example.transporte.vehicular.api_transporte.config.exception.custom.NegocioException;
@@ -22,6 +23,7 @@ public class AsociacionService {
     private final AsociacionRepository asociRepo;
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoAsociacionResponse crearAsoci(DtoAsociacion dto) {
         if (asociRepo.existsByNombre(dto.getNombre())) {
             throw new NegocioException("Ya existe esta asocicacion");
@@ -38,6 +40,7 @@ public class AsociacionService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoAsociacionResponse actualizarAsoci(Long id, DtoAsociacion dto) {
         Asociacion asociacion = asociRepo.findById(id)
                 .orElseThrow(() -> new NegocioException("No se encontro la asociacion"));
@@ -63,6 +66,7 @@ public class AsociacionService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
     public DtoAsociacionResponse cambiarEstado(Long id, DTOCambioEstado dto) {
         Asociacion asociacion = asociRepo.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Asociacion no encontrada"));
