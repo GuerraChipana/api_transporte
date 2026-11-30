@@ -17,6 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Arrays;
@@ -54,6 +61,23 @@ public class ReporteService {
     public DashboardAnaliticoDto obtenerDashboardAnalitico() {
         LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
         LocalDate limite = hoy.plusDays(30);
+        YearMonth mesActual = YearMonth.from(hoy);
+        YearMonth primerMes = mesActual.minusMonths(11);
+        LocalDateTime desde = primerMes.atDay(1).atStartOfDay();
+        Map<String, Long> conteoPorMes = new HashMap<>();
+        vehiculoRepository.contarRegistrosPorMes(desde).forEach(fila ->
+                conteoPorMes.put(String.valueOf(fila[0]), ((Number) fila[1]).longValue()));
+        DateTimeFormatter formatoMes = DateTimeFormatter.ofPattern("MMM yyyy", new Locale("es", "PE"));
+        List<RegistroMensualDto> registrosPorMes = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            YearMonth mes = primerMes.plusMonths(i);
+            String clave = mes.toString();
+            String etiqueta = mes.format(formatoMes);
+            registrosPorMes.add(RegistroMensualDto.builder()
+                    .periodo(etiqueta.substring(0, 1).toUpperCase(new Locale("es", "PE")) + etiqueta.substring(1))
+                    .cantidad(conteoPorMes.getOrDefault(clave, 0L))
+                    .build());
+        }
 
         long activos = vehiculoRepository.countByEstado(1)
                 + conductorRepository.countByEstado(1)
@@ -89,6 +113,7 @@ public class ReporteService {
                 .segurosPorVencer30Dias(vehiculoSeguroRepository.contarPorVencer(1, hoy, limite))
                 .segurosVencidos(vehiculoSeguroRepository.contarVencidos(1, hoy))
                 .vehiculosPorAsociacion(empadronamientoRepository.obtenerDistribucionPorAsociacion())
+                .registrosPorMes(registrosPorMes)
                 .comparacionModulos(Arrays.asList(
                         ComparacionModuloDto.builder().modulo("Vehículos").activos(vehiculoRepository.countByEstado(1)).inactivos(vehiculoRepository.countByEstado(0)).build(),
                         ComparacionModuloDto.builder().modulo("Conductores").activos(conductorRepository.countByEstado(1)).inactivos(conductorRepository.countByEstado(0)).build(),
