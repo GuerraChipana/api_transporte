@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Arrays;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -88,6 +89,16 @@ public class ReporteService {
                 .segurosPorVencer30Dias(vehiculoSeguroRepository.contarPorVencer(1, hoy, limite))
                 .segurosVencidos(vehiculoSeguroRepository.contarVencidos(1, hoy))
                 .vehiculosPorAsociacion(empadronamientoRepository.obtenerDistribucionPorAsociacion())
+                .comparacionModulos(Arrays.asList(
+                        ComparacionModuloDto.builder().modulo("Vehículos").activos(vehiculoRepository.countByEstado(1)).inactivos(vehiculoRepository.countByEstado(0)).build(),
+                        ComparacionModuloDto.builder().modulo("Conductores").activos(conductorRepository.countByEstado(1)).inactivos(conductorRepository.countByEstado(0)).build(),
+                        ComparacionModuloDto.builder().modulo("Asociaciones").activos(asociacionRepository.countByEstado(1)).inactivos(asociacionRepository.countByEstado(0)).build(),
+                        ComparacionModuloDto.builder().modulo("TUC").activos(tucRepository.countByEstado(1)).inactivos(tucRepository.countByEstado(0)).build(),
+                        ComparacionModuloDto.builder().modulo("Personas").activos(personaRepository.countByEstado(1)).inactivos(personaRepository.countByEstado(0)).build(),
+                        ComparacionModuloDto.builder().modulo("Aseguradoras").activos(aseguradoraRepository.countByEstado(1)).inactivos(aseguradoraRepository.countByEstado(0)).build(),
+                        ComparacionModuloDto.builder().modulo("Empadronamientos").activos(empadronamientoRepository.countByEstado(1)).inactivos(empadronamientoRepository.countByEstado(0)).build(),
+                        ComparacionModuloDto.builder().modulo("Seguros").activos(vehiculoSeguroRepository.countByEstado(1)).inactivos(vehiculoSeguroRepository.countByEstado(0)).build()
+                ))
                 .build();
     }
 
