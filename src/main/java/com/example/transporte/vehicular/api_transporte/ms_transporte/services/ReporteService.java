@@ -194,9 +194,6 @@ public class ReporteService {
         }).collect(Collectors.toList());
     }
 
-                .build();
-    }
-
     private <E, D> byte[] generarExcel(List<E> entidades, Function<E, D> mapper,
                                         Class<D> clazz, String nombreHoja) {
         List<D> listaExportar = entidades.stream().map(mapper).collect(Collectors.toList());
