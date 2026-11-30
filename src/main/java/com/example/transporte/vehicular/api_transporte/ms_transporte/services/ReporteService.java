@@ -13,6 +13,7 @@ import com.example.transporte.vehicular.api_transporte.ms_transporte.models.dtos
 import com.example.transporte.vehicular.api_transporte.ms_transporte.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,11 @@ public class ReporteService {
     private final EmpadronamientoRepository empadronamientoRepository;
     private final AseguradoraRepository aseguradoraRepository;
     private final VehiculoSeguroRepository vehiculoSeguroRepository;
+
+    @CacheEvict(cacheNames = {"dashboardResumen", "dashboardAnalitico"}, allEntries = true)
+    public void invalidarCacheDashboard() {
+        // La actualización manual invalida ambos resúmenes antes de volver a consultarlos.
+    }
 
     @Transactional(readOnly = true)
     @Cacheable(cacheNames = "dashboardResumen")
